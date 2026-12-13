@@ -23,6 +23,39 @@ enum class Screen { Main, PlayApps, PlayArgs };
 
 using Input = std::array<char, input_size>;
 
+// Exit swaps the foreground/background the other buttons use while idle, and turns
+// red once hovered or pressed
+constexpr int exit_props[] = {
+    BORDER_COLOR_NORMAL,  BASE_COLOR_NORMAL,  TEXT_COLOR_NORMAL,
+    BORDER_COLOR_FOCUSED, BASE_COLOR_FOCUSED, TEXT_COLOR_FOCUSED,
+    BORDER_COLOR_PRESSED, BASE_COLOR_PRESSED, TEXT_COLOR_PRESSED,
+};
+constexpr unsigned int exit_colors[] = {   // hovered, then pressed
+    0x8f2b2bff, 0xd65c5cff, 0xffffffff,
+    0x6e1f1fff, 0xa63a3aff, 0xffe6e6ff,
+};
+constexpr int exit_style_count = sizeof(exit_props) / sizeof(exit_props[0]);
+constexpr int exit_hover_start = 3;   // exit_props[3..] are the hovered/pressed ones
+
+bool exit_button(Rectangle bounds, const char *text) {
+    const int idle_base = GuiGetStyle(BUTTON, BASE_COLOR_NORMAL);
+    const int idle_text = GuiGetStyle(BUTTON, TEXT_COLOR_NORMAL);
+
+    int saved[exit_style_count];
+    for (int i = 0; i < exit_style_count; ++i) saved[i] = GuiGetStyle(BUTTON, exit_props[i]);
+
+    GuiSetStyle(BUTTON, BASE_COLOR_NORMAL, idle_text);
+    GuiSetStyle(BUTTON, TEXT_COLOR_NORMAL, idle_base);
+    for (int i = exit_hover_start; i < exit_style_count; ++i) {
+        GuiSetStyle(BUTTON, exit_props[i], (int)exit_colors[i - exit_hover_start]);
+    }
+
+    const bool pressed = GuiButton(bounds, text);
+
+    for (int i = 0; i < exit_style_count; ++i) GuiSetStyle(BUTTON, exit_props[i], saved[i]);
+    return pressed;
+}
+
 std::filesystem::path executable_dir(const char *argv0) {
     std::error_code ec;
     std::filesystem::path self = std::filesystem::read_symlink("/proc/self/exe", ec);
@@ -64,6 +97,7 @@ int main(int, char **argv) {
     std::vector<Input> inputs;
     // Index into arg_defs, or arg_defs.size() when the Run button is focused
     int focus = 0;
+    bool quit = false;
 
     while (!WindowShouldClose()) {
         BeginDrawing();
@@ -75,6 +109,8 @@ int main(int, char **argv) {
                 // not implemented yet
             }
             if (GuiButton(Rectangle{250, 240, 300, 60}, "Play")) screen = Screen::PlayApps;
+
+            if (exit_button(Rectangle{250, 345, 300, 45}, "Exit")) quit = true;
         } break;
 
         case Screen::PlayApps: {
@@ -133,6 +169,7 @@ int main(int, char **argv) {
         }
 
         EndDrawing();
+        if (quit) break;
     }
 
     CloseWindow();
