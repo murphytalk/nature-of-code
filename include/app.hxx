@@ -38,6 +38,8 @@ void myraylib(int width, int height, const char *title, const int fps,
     // Update your variables here
     //----------------------------------------------------------------------------------
     app->update(window, width, height);
+    // update() may have closed the window, don't draw on a closed context
+    if (window.ShouldClose()) break;
 
     // Draw
     //----------------------------------------------------------------------------------
