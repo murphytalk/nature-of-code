@@ -8,3 +8,5 @@ b/
 build/
 compile_commands.json
 .cache/
+tsan.log*
+
