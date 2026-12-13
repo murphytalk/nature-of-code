@@ -58,9 +58,17 @@ template <typename T> T from_string(const std::string &str) {
 
 using FuncType = std::function<void(const std::vector<std::string> &)>;
 struct AppDef{
-    const int param_num;
-    const char* help;
+    const std::vector<std::string> arg_names;
     const FuncType func;
+
+    std::string help() const {
+        std::string text;
+        for (const std::string &name : arg_names) {
+            if (!text.empty()) text += ' ';
+            text += "<" + name + ">";
+        }
+        return text;
+    }
 };
 
 using FuncMap = std::map<std::string, AppDef>;
@@ -73,8 +81,8 @@ inline void callFunctionByName(const FuncMap &functionMap,
         const std::vector<std::string> &args) {
     auto it = functionMap.find(name);
     if (it != functionMap.end()) {
-        if(it->second.param_num != args.size()){
-            print_app_help(name,it->second.help);
+        if(it->second.arg_names.size() != args.size()){
+            print_app_help(name,it->second.help());
         }
         else{
             it->second.func(args);
@@ -103,7 +111,7 @@ inline const std::pair<std::string, std::vector<std::string>> parse_cmd_line_arg
     }
     if(list){
         for(auto const& a: functionMap){
-            print_app_help(a.first, a.second.help);
+            print_app_help(a.first, a.second.help());
         }
         exit(0);
     }

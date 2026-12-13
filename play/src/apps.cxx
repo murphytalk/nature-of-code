@@ -2,7 +2,7 @@
 #include "play.hxx"
 
 FuncMap apps = {
-    {"sort", AppDef {3, "<screen width> <screen height> <bar width>", 
+    {"sort", AppDef {{"screen width", "screen height", "bar width"}, 
         [](const std::vector<std::string>& args){
             const int w = from_string<int>(args[0]);
             const int h = from_string<int>(args[1]);

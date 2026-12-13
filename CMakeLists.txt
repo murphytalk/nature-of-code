@@ -31,8 +31,15 @@ FetchContent_Declare(raylib-cpp
 FetchContent_MakeAvailable(raylib-cpp)
 include_directories(${raylib-cpp_SOURCE_DIR}/include)
 
+FetchContent_Declare(raygui
+    URL https://github.com/raysan5/raygui/archive/refs/tags/5.0.tar.gz
+    SOURCE_SUBDIR projects/CMake
+)
+FetchContent_MakeAvailable(raygui)
+
 include(CMake/internal_utils.cmake)
 include_directories(${CMAKE_SOURCE_DIR}/include)
 
 add_subdirectory(play)
 add_subdirectory(nature-of-code)
+add_subdirectory(menu)

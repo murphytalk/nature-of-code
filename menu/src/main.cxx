@@ -28,22 +28,6 @@ std::filesystem::path executable_dir(const char *argv0) {
     return self.parent_path();
 }
 
-// AppDef::help lists the parameters as "<name> <name> ...",
-// param_num tells how many of them the app expects.
-std::vector<std::string> param_names(const AppDef &def) {
-    std::vector<std::string> names;
-    const std::string help = def.help ? def.help : "";
-    for (size_t pos = help.find('<'); pos != std::string::npos; pos = help.find('<', pos)) {
-        const size_t end = help.find('>', pos);
-        if (end == std::string::npos) break;
-        names.push_back(help.substr(pos + 1, end - pos - 1));
-        pos = end;
-    }
-    while ((int)names.size() > def.param_num) names.pop_back();
-    for (int i = (int)names.size(); i < def.param_num; ++i) names.push_back("arg " + std::to_string(i));
-    return names;
-}
-
 bool run_play(const std::filesystem::path &play, const std::string &app, const std::vector<std::string> &args) {
     std::vector<std::string> storage{play.string(), "-a", app};
     storage.insert(storage.end(), args.begin(), args.end());
@@ -97,7 +81,7 @@ int main(int, char **argv) {
             for (const auto &[name, def] : apps) {
                 if (GuiButton(Rectangle{40, y, 300, 40}, name.c_str())) {
                     selected = name;
-                    names = param_names(def);
+                    names = def.arg_names;
                     inputs.assign(names.size(), Input{});
                     editing = -1;
                     screen = Screen::PlayArgs;

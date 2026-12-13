@@ -22,7 +22,7 @@ public:
 };
 
 FuncMap apps = {
-    {"walker", AppDef {0, "", 
+    {"walker", AppDef {{}, 
         [](const std::vector<std::string>& args){
             myraylib<walker>(800, 450, "raylib [shapes] example - raylib logo using shapes", 60, 0);
         }},
