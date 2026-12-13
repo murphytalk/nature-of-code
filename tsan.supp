@@ -1,0 +1,10 @@
+# TSan suppression file: filter out known-harmless GPU driver internal races
+# Usage: TSAN_OPTIONS="suppressions=tsan.supp halt_on_error=1 exitcode=1" ./build/bin/play -a sort ...
+# Principle: Only suppress races where a stack is PURELY in GPU driver (libgallium/mesa/amdgpu).
+# Do NOT suppress glfw, pthread, std::, etc. — they appear in user-initiated call chains for BOTH noise and real races.
+
+# === Mesa / libgallium / AMD driver internal races (pure driver stacks) ===
+race:libgallium
+race:radeonsi
+race:amdgpu
+race:mesa

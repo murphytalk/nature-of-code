@@ -12,6 +12,37 @@ else(MSVC)
 endif(MSVC)
 
 cmake_policy(SET CMP0135 NEW)
+
+# Sanitizer options (mutually exclusive: ASan+UBSan vs TSan)
+option(BUILD_ASAN "Enable AddressSanitizer + UndefinedBehaviorSanitizer" ON)
+option(BUILD_TSAN "Enable ThreadSanitizer (mutually exclusive with ASan)" OFF)
+
+if(BUILD_ASAN AND BUILD_TSAN)
+  message(FATAL_ERROR "Cannot enable both ASan and TSan simultaneously")
+endif()
+
+if(BUILD_ASAN)
+  if(MSVC)
+    # MSVC: /fsanitize=address /fsanitize=undefined (VS 2019 16.9+)
+    add_compile_options(/fsanitize=address /fsanitize=undefined)
+    add_link_options(/fsanitize=address /fsanitize=undefined)
+  else()
+    add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer)
+    add_link_options(-fsanitize=address,undefined)
+  endif()
+  message(STATUS "ASan+UBSan enabled")
+endif()
+
+if(BUILD_TSAN)
+  if(MSVC)
+    message(FATAL_ERROR "ThreadSanitizer not supported on MSVC")
+  else()
+    add_compile_options(-fsanitize=thread -fno-omit-frame-pointer)
+    add_link_options(-fsanitize=thread)
+  endif()
+  message(STATUS "TSan enabled")
+endif()
+
 include(FetchContent)
 
 FetchContent_Declare(cli11
