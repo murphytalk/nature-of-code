@@ -4,6 +4,7 @@
 #include "apps.hxx"
 
 #include <array>
+#include <cstdio>
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -58,7 +59,7 @@ int main(int, char **argv) {
 
     Screen screen = Screen::Main;
     std::string selected;
-    std::vector<std::string> names;
+    std::vector<Arg> arg_defs;
     std::vector<Input> inputs;
     int editing = -1;
 
@@ -81,8 +82,11 @@ int main(int, char **argv) {
             for (const auto &[name, def] : apps) {
                 if (GuiButton(Rectangle{40, y, 300, 40}, name.c_str())) {
                     selected = name;
-                    names = def.arg_names;
-                    inputs.assign(names.size(), Input{});
+                    arg_defs = def.arg_names;
+                    inputs.assign(arg_defs.size(), Input{});
+                    for (size_t i = 0; i < arg_defs.size(); ++i) {
+                        std::snprintf(inputs[i].data(), input_size, "%s", arg_defs[i].second.c_str());
+                    }
                     editing = -1;
                     screen = Screen::PlayArgs;
                 }
@@ -94,8 +98,8 @@ int main(int, char **argv) {
             GuiLabel(Rectangle{40, 20, 400, 40}, selected.c_str());
 
             float y = 80;
-            for (size_t i = 0; i < names.size(); ++i) {
-                GuiLabel(Rectangle{40, y, 250, 40}, names[i].c_str());
+            for (size_t i = 0; i < arg_defs.size(); ++i) {
+                GuiLabel(Rectangle{40, y, 250, 40}, arg_defs[i].first.c_str());
                 const bool edit = (editing == (int)i);
                 if (GuiTextBox(Rectangle{300, y, 300, 40}, inputs[i].data(), input_size, edit)) {
                     editing = edit ? -1 : (int)i;

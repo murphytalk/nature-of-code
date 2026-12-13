@@ -1,8 +1,8 @@
 #pragma once
 #include "CLI/CLI.hpp"
+#include <CLI/CLI.hpp>
 #include <Color.hpp>
 #include <Window.hpp>
-#include <any>
 #include <functional>
 #include <map>
 #include <memory>
@@ -10,110 +10,112 @@
 #include <sstream>
 #include <string>
 #include <vector>
-#include <CLI/CLI.hpp>
 
 template <class App, typename... Args>
 void myraylib(int width, int height, const char *title, const int fps,
-        unsigned int flags,
-        // App constructor parameters
-        Args &&...args) {
-    /* On Linux if we do not hide window first and then clear the hidden flag after
-     * initialization the window won't display. Possible reasons:
-     *  - Initialization Timing
-     *  - Compositor Interaction
-     *  - GLFW Behavior
-     */
+              unsigned int flags,
+              // App constructor parameters
+              Args &&...args) {
+  /* On Linux if we do not hide window first and then clear the hidden flag
+   * after initialization the window won't display. Possible reasons:
+   *  - Initialization Timing
+   *  - Compositor Interaction
+   *  - GLFW Behavior
+   */
 #ifdef __linux__
-    flags |= FLAG_WINDOW_HIDDEN;
+  flags |= FLAG_WINDOW_HIDDEN;
 #endif
-    raylib::Window window(width, height, title, flags);
+  raylib::Window window(width, height, title, flags);
 #ifdef __linux__
-    ClearWindowState(FLAG_WINDOW_HIDDEN);
+  ClearWindowState(FLAG_WINDOW_HIDDEN);
 #endif
-    auto app = std::make_unique<App>(std::forward<Args>(args)...);
+  auto app = std::make_unique<App>(std::forward<Args>(args)...);
 
-    SetTargetFPS(fps);
-    while (!window.ShouldClose()) {
-        // Update
-        //----------------------------------------------------------------------------------
-        // Update your variables here
-        //----------------------------------------------------------------------------------
-        app->update(window, width, height);
+  SetTargetFPS(fps);
+  while (!window.ShouldClose()) {
+    // Update
+    //----------------------------------------------------------------------------------
+    // Update your variables here
+    //----------------------------------------------------------------------------------
+    app->update(window, width, height);
 
-        // Draw
-        //----------------------------------------------------------------------------------
-        BeginDrawing();
-            app->draw(window, width, height);
-        EndDrawing();
-        //----------------------------------------------------------------------------------
-    }
+    // Draw
+    //----------------------------------------------------------------------------------
+    BeginDrawing();
+    app->draw(window, width, height);
+    EndDrawing();
+    //----------------------------------------------------------------------------------
+  }
 }
 
 template <typename T> T from_string(const std::string &str) {
-    std::istringstream iss(str);
-    T value;
-    iss >> value;
-    return value;
+  std::istringstream iss(str);
+  T value;
+  iss >> value;
+  return value;
 }
 
 using FuncType = std::function<void(const std::vector<std::string> &)>;
-struct AppDef{
-    const std::vector<std::string> arg_names;
-    const FuncType func;
+using Arg = std::pair<std::string, std::string>; // name, default value
+struct AppDef {
+  const std::vector<Arg> arg_names;
+  const FuncType func;
 
-    std::string help() const {
-        std::string text;
-        for (const std::string &name : arg_names) {
-            if (!text.empty()) text += ' ';
-            text += "<" + name + ">";
-        }
-        return text;
+  std::string help() const {
+    std::string text;
+    for (const Arg &arg : arg_names) {
+      if (!text.empty())
+        text += ' ';
+      text += "<" + arg.first + ">";
     }
+    return text;
+  }
 };
 
 using FuncMap = std::map<std::string, AppDef>;
 
-#define print_app_help(name,help) \
-    std::cout << "-a " << name << " " << help << std::endl;
+#define print_app_help(name, help)                                             \
+  std::cout << "-a " << name << " " << help << std::endl;
 
 inline void callFunctionByName(const FuncMap &functionMap,
-        const std::string &name,
-        const std::vector<std::string> &args) {
-    auto it = functionMap.find(name);
-    if (it != functionMap.end()) {
-        if(it->second.arg_names.size() != args.size()){
-            print_app_help(name,it->second.help());
-        }
-        else{
-            it->second.func(args);
-        }
+                               const std::string &name,
+                               const std::vector<std::string> &args) {
+  auto it = functionMap.find(name);
+  if (it != functionMap.end()) {
+    if (it->second.arg_names.size() != args.size()) {
+      print_app_help(name, it->second.help());
+    } else {
+      it->second.func(args);
     }
+  }
 }
 
-inline const std::pair<std::string, std::vector<std::string>> parse_cmd_line_args(const char* title,int argc, char** argv,const FuncMap &functionMap){
-    CLI::App app {title};
-    argv = app.ensure_utf8(argv);
+inline const std::pair<std::string, std::vector<std::string>>
+parse_cmd_line_args(const char *title, int argc, char **argv,
+                    const FuncMap &functionMap) {
+  CLI::App app{title};
+  argv = app.ensure_utf8(argv);
 
-    std::string app_name;
-    bool list = false;
-    auto list_flag = app.add_flag("-l", list, "list all apps");
-    auto app_opt = app.add_option("-a", app_name, "app to run");
-    std::vector<std::string> app_args;
-    app.add_option("args", app_args, "arguments for specified app");
+  std::string app_name;
+  bool list = false;
+  auto list_flag = app.add_flag("-l", list, "list all apps");
+  auto app_opt = app.add_option("-a", app_name, "app to run");
+  std::vector<std::string> app_args;
+  app.add_option("args", app_args, "arguments for specified app");
 
-    list_flag->excludes(app_opt);
-    app_opt->excludes(list_flag);
+  list_flag->excludes(app_opt);
+  app_opt->excludes(list_flag);
 
-    try {
-        app.parse(argc, argv);
-    } catch(const CLI::ParseError &e) {
-        exit(app.exit(e));
+  try {
+    app.parse(argc, argv);
+  } catch (const CLI::ParseError &e) {
+    exit(app.exit(e));
+  }
+  if (list) {
+    for (auto const &a : functionMap) {
+      print_app_help(a.first, a.second.help());
     }
-    if(list){
-        for(auto const& a: functionMap){
-            print_app_help(a.first, a.second.help());
-        }
-        exit(0);
-    }
-    return std::make_pair(app_name, app_args);
+    exit(0);
+  }
+  return std::make_pair(app_name, app_args);
 }
