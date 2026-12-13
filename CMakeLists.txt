@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.5)
+cmake_minimum_required(VERSION 4.3.5)
 project(CMakeSFMLProject LANGUAGES CXX)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
@@ -21,12 +21,12 @@ FetchContent_MakeAvailable(cli11)
 include_directories(${cli11_SOURCE_DIR}/include)
 
 FetchContent_Declare(raylib
-    URL https://github.com/raysan5/raylib/archive/refs/tags/5.0.tar.gz
+    URL https://github.com/raysan5/raylib/archive/refs/tags/6.0.tar.gz
 )
 FetchContent_MakeAvailable(raylib)
 
 FetchContent_Declare(raylib-cpp
-    URL https://github.com/RobLoach/raylib-cpp/archive/refs/tags/v5.0.0.tar.gz
+    URL https://github.com/RobLoach/raylib-cpp/archive/refs/tags/v6.0.3.tar.gz
 )
 FetchContent_MakeAvailable(raylib-cpp)
 include_directories(${raylib-cpp_SOURCE_DIR}/include)
