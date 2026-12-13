@@ -92,7 +92,9 @@ void sort::start() {
     std::this_thread::sleep_for(draw_delay);
     return a < b;
   };
-  sorting1 = std::thread([this, &cmp]() {
+  // capture cmp by value , which is a zero member struct copy and will be
+  // optimized away by compiler
+  sorting1 = std::thread([this, cmp]() {
     running++;
     TraceLog(LOG_INFO, "running sorting: %d", (int)running);
     std::sort(items1.begin(), items1.end(), cmp);
@@ -100,7 +102,7 @@ void sort::start() {
     TraceLog(LOG_INFO, "running sorting: %d", (int)running);
   });
 
-  sorting2 = std::thread([this, &cmp]() {
+  sorting2 = std::thread([this, cmp]() {
     running++;
     TraceLog(LOG_INFO, "running sorting: %d", (int)running);
     bubble_sort(items2.begin(), items2.end(), cmp);
