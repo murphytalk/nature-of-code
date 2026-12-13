@@ -5,6 +5,7 @@
 
 #include <array>
 #include <cstdio>
+#include <cstring>
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -61,7 +62,8 @@ int main(int, char **argv) {
     std::string selected;
     std::vector<Arg> arg_defs;
     std::vector<Input> inputs;
-    int editing = -1;
+    // Index into arg_defs, or arg_defs.size() when the Run button is focused
+    int focus = 0;
 
     while (!WindowShouldClose()) {
         BeginDrawing();
@@ -87,7 +89,8 @@ int main(int, char **argv) {
                     for (size_t i = 0; i < arg_defs.size(); ++i) {
                         std::snprintf(inputs[i].data(), input_size, "%s", arg_defs[i].second.c_str());
                     }
-                    editing = -1;
+                    focus = 0;
+                    if (!inputs.empty()) textBoxCursorIndex = (int)std::strlen(inputs[0].data());
                     screen = Screen::PlayArgs;
                 }
                 y += 50;
@@ -95,24 +98,33 @@ int main(int, char **argv) {
         } break;
 
         case Screen::PlayArgs: {
+            const int run_index = (int)arg_defs.size();
+
+            if (IsKeyPressed(KEY_TAB)) {
+                focus = (focus + 1) % (run_index + 1);
+                if (focus < run_index) textBoxCursorIndex = (int)std::strlen(inputs[focus].data());
+            }
+
             GuiLabel(Rectangle{40, 20, 400, 40}, selected.c_str());
 
             float y = 80;
-            for (size_t i = 0; i < arg_defs.size(); ++i) {
+            for (int i = 0; i < run_index; ++i) {
                 GuiLabel(Rectangle{40, y, 250, 40}, arg_defs[i].first.c_str());
-                const bool edit = (editing == (int)i);
-                if (GuiTextBox(Rectangle{300, y, 300, 40}, inputs[i].data(), input_size, edit)) {
-                    editing = edit ? -1 : (int)i;
+                const bool edit = (focus == i);
+                if (GuiTextBox(Rectangle{300, y, 300, 40}, inputs[i].data(), input_size, edit) && !edit) {
+                    focus = i;
                 }
                 y += 50;
             }
 
-            if (GuiButton(Rectangle{40, 380, 120, 40}, "Back")) {
-                editing = -1;
-                screen = Screen::PlayApps;
-            }
-            if (GuiButton(Rectangle{180, 380, 120, 40}, "Run")) {
-                editing = -1;
+            if (GuiButton(Rectangle{40, 380, 120, 40}, "Back")) screen = Screen::PlayApps;
+
+            const bool run_focused = (focus == run_index);
+            if (run_focused) GuiSetState(STATE_FOCUSED);
+            const bool run_clicked = GuiButton(Rectangle{180, 380, 120, 40}, "Run");
+            GuiSetState(STATE_NORMAL);
+
+            if (run_clicked || (run_focused && IsKeyPressed(KEY_ENTER))) {
                 std::vector<std::string> args;
                 for (const Input &in : inputs) args.emplace_back(in.data());
                 run_play(play, selected, args);
