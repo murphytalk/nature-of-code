@@ -62,6 +62,28 @@ bool exit_button(Rectangle bounds, const char *text) {
     return pressed;
 }
 
+#ifdef _WIN32
+std::string quote_windows_argument(const std::string &argument) {
+    std::string quoted{"\""};
+    size_t backslashes = 0;
+
+    for (const char character : argument) {
+        if (character == '\\') {
+            ++backslashes;
+        } else {
+            if (character == '"') quoted.append(backslashes * 2 + 1, '\\');
+            else quoted.append(backslashes, '\\');
+            quoted += character;
+            backslashes = 0;
+        }
+    }
+
+    quoted.append(backslashes * 2, '\\');
+    quoted += '"';
+    return quoted;
+}
+#endif
+
 std::filesystem::path executable_dir(const char *argv0) {
 #ifdef _WIN32
     char buf[MAX_PATH];
@@ -79,14 +101,16 @@ std::filesystem::path executable_dir(const char *argv0) {
 
 bool run_play(const std::filesystem::path &play, const std::string &app, const std::vector<std::string> &args) {
 #ifdef _WIN32
-    // Build a quoted command line: "play.exe" -a app arg1 arg2 ...
-    std::string cmdline = "\"" + play.string() + "\" -a " + app;
-    for (const std::string &a : args) cmdline += " " + a;
+    const std::string application = play.string();
+    std::string cmdline = quote_windows_argument(application) + " " +
+                          quote_windows_argument("-a") + " " +
+                          quote_windows_argument(app);
+    for (const std::string &a : args) cmdline += " " + quote_windows_argument(a);
 
     STARTUPINFOA si{};
     si.cb = sizeof(si);
     PROCESS_INFORMATION pi{};
-    if (!CreateProcessA(nullptr, cmdline.data(), nullptr, nullptr, FALSE,
+    if (!CreateProcessA(application.c_str(), cmdline.data(), nullptr, nullptr, FALSE,
                         0, nullptr, nullptr, &si, &pi)) {
         return false;
     }
