@@ -9,4 +9,5 @@ build/
 compile_commands.json
 .cache/
 tsan.log*
+docs/*plan*.md
 
