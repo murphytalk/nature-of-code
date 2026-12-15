@@ -10,8 +10,14 @@
 #include <string>
 #include <vector>
 
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#else
 #include <sys/wait.h>
 #include <unistd.h>
+#endif
 
 namespace {
 
@@ -57,13 +63,40 @@ bool exit_button(Rectangle bounds, const char *text) {
 }
 
 std::filesystem::path executable_dir(const char *argv0) {
+#ifdef _WIN32
+    char buf[MAX_PATH];
+    const DWORD len = GetModuleFileNameA(nullptr, buf, MAX_PATH);
+    std::filesystem::path self =
+        (len > 0 && len < MAX_PATH) ? std::filesystem::path(buf, std::filesystem::path::auto_format)
+                                    : std::filesystem::absolute(argv0);
+#else
     std::error_code ec;
     std::filesystem::path self = std::filesystem::read_symlink("/proc/self/exe", ec);
     if (ec) self = std::filesystem::absolute(argv0);
+#endif
     return self.parent_path();
 }
 
 bool run_play(const std::filesystem::path &play, const std::string &app, const std::vector<std::string> &args) {
+#ifdef _WIN32
+    // Build a quoted command line: "play.exe" -a app arg1 arg2 ...
+    std::string cmdline = "\"" + play.string() + "\" -a " + app;
+    for (const std::string &a : args) cmdline += " " + a;
+
+    STARTUPINFOA si{};
+    si.cb = sizeof(si);
+    PROCESS_INFORMATION pi{};
+    if (!CreateProcessA(nullptr, cmdline.data(), nullptr, nullptr, FALSE,
+                        0, nullptr, nullptr, &si, &pi)) {
+        return false;
+    }
+    WaitForSingleObject(pi.hProcess, INFINITE);
+    DWORD exit_code = 0;
+    GetExitCodeProcess(pi.hProcess, &exit_code);
+    CloseHandle(pi.hThread);
+    CloseHandle(pi.hProcess);
+    return exit_code == 0;
+#else
     std::vector<std::string> storage{play.string(), "-a", app};
     storage.insert(storage.end(), args.begin(), args.end());
 
@@ -81,12 +114,17 @@ bool run_play(const std::filesystem::path &play, const std::string &app, const s
     int status = 0;
     waitpid(pid, &status, 0);
     return WIFEXITED(status) && WEXITSTATUS(status) == 0;
+#endif
 }
 
 } // namespace
 
 int main(int, char **argv) {
+#ifdef _WIN32
+    const std::filesystem::path play = executable_dir(argv[0]) / "play.exe";
+#else
     const std::filesystem::path play = executable_dir(argv[0]) / "play";
+#endif
 
     InitWindow(screen_width, screen_height, "Menu");
     SetTargetFPS(60);
