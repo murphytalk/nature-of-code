@@ -1,12 +1,14 @@
 #define RAYGUI_IMPLEMENTATION
 #include "raygui.h"
 
-#include "apps.hxx"
+#include "nature-of-code/src/app_def.hxx"
+#include "play/src/app_def.hxx"
 
 #include <array>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -99,9 +101,9 @@ std::filesystem::path executable_dir(const char *argv0) {
     return self.parent_path();
 }
 
-bool run_play(const std::filesystem::path &play, const std::string &app, const std::vector<std::string> &args) {
+bool run_app(const std::filesystem::path &exe, const std::string &app, const std::vector<std::string> &args) {
 #ifdef _WIN32
-    const std::string application = play.string();
+    const std::string application = exe.string();
     std::string cmdline = quote_windows_argument(application) + " " +
                           quote_windows_argument("-a") + " " +
                           quote_windows_argument(app);
@@ -121,7 +123,7 @@ bool run_play(const std::filesystem::path &play, const std::string &app, const s
     CloseHandle(pi.hProcess);
     return exit_code == 0;
 #else
-    std::vector<std::string> storage{play.string(), "-a", app};
+    std::vector<std::string> storage{exe.string(), "-a", app};
     storage.insert(storage.end(), args.begin(), args.end());
 
     std::vector<char *> argv;
@@ -143,17 +145,33 @@ bool run_play(const std::filesystem::path &play, const std::string &app, const s
 
 } // namespace
 
+// Registry: binary -> the apps it provides. An app registers here when its
+// app_def.cxx is linked into the menu target (see menu/CMakeLists.txt).
+static const std::map<std::string, std::vector<AppNameArgs>> apps = {
+    {"play", {sort_def}},
+    {"nc", {walker_def}},
+};
+
 int main(int, char **argv) {
+    const std::filesystem::path exe_dir = executable_dir(argv[0]);
 #ifdef _WIN32
-    const std::filesystem::path play = executable_dir(argv[0]) / "play.exe";
+    const std::map<std::string, std::filesystem::path> binaries = {
+        {"play", exe_dir / "play.exe"},
+        {"nc", exe_dir / "nc.exe"},
+    };
 #else
-    const std::filesystem::path play = executable_dir(argv[0]) / "play";
+    const std::map<std::string, std::filesystem::path> binaries = {
+        {"play", exe_dir / "play"},
+        {"nc", exe_dir / "nc"},
+    };
 #endif
 
     InitWindow(screen_width, screen_height, "Menu");
     SetTargetFPS(60);
 
     Screen screen = Screen::Main;
+    // binary whose apps are listed on the PlayApps screen ("nc" or "play")
+    std::string current_binary;
     std::string selected;
     std::vector<Arg> arg_defs;
     std::vector<Input> inputs;
@@ -168,9 +186,13 @@ int main(int, char **argv) {
         switch (screen) {
         case Screen::Main: {
             if (GuiButton(Rectangle{250, 150, 300, 60}, "Nature Of Code")) {
-                // not implemented yet
+                current_binary = "nc";
+                screen = Screen::PlayApps;
             }
-            if (GuiButton(Rectangle{250, 240, 300, 60}, "Play")) screen = Screen::PlayApps;
+            if (GuiButton(Rectangle{250, 240, 300, 60}, "Play")) {
+                current_binary = "play";
+                screen = Screen::PlayApps;
+            }
 
             if (exit_button(Rectangle{250, 345, 300, 45}, "Exit")) quit = true;
         } break;
@@ -179,9 +201,9 @@ int main(int, char **argv) {
             if (GuiButton(Rectangle{20, 20, 100, 40}, "Back")) screen = Screen::Main;
 
             float y = 80;
-            for (const auto &[name, def] : apps) {
-                if (GuiButton(Rectangle{40, y, 300, 40}, name.c_str())) {
-                    selected = name;
+            for (const AppNameArgs &def : apps.at(current_binary)) {
+                if (GuiButton(Rectangle{40, y, 300, 40}, def.name.c_str())) {
+                    selected = def.name;
                     arg_defs = def.arg_names;
                     inputs.assign(arg_defs.size(), Input{});
                     for (size_t i = 0; i < arg_defs.size(); ++i) {
@@ -225,7 +247,7 @@ int main(int, char **argv) {
             if (run_clicked || (run_focused && IsKeyPressed(KEY_ENTER))) {
                 std::vector<std::string> args;
                 for (const Input &in : inputs) args.emplace_back(in.data());
-                run_play(play, selected, args);
+                run_app(binaries.at(current_binary), selected, args);
             }
         } break;
         }

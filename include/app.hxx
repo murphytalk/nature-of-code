@@ -4,11 +4,13 @@
 #include <Color.hpp>
 #include <Window.hpp>
 #include <functional>
+#include <iostream>
 #include <map>
 #include <memory>
 #include <raylib.h>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 template <class App, typename... Args>
@@ -39,7 +41,8 @@ void myraylib(int width, int height, const char *title, const int fps,
     //----------------------------------------------------------------------------------
     app->update(window, width, height);
     // update() may have closed the window, don't draw on a closed context
-    if (window.ShouldClose()) break;
+    if (window.ShouldClose())
+      break;
 
     // Draw
     //----------------------------------------------------------------------------------
@@ -59,9 +62,25 @@ template <typename T> T from_string(const std::string &str) {
 
 using FuncType = std::function<void(const std::vector<std::string> &)>;
 using Arg = std::pair<std::string, std::string>; // name, default value
-struct AppDef {
+struct AppNameArgs {
+  const std::string name;
   const std::vector<Arg> arg_names;
+
+  // by-value + move: sinks for both lvalues and temporaries
+  AppNameArgs(std::string n, std::vector<Arg> args)
+      : name(std::move(n)), arg_names(std::move(args)) {}
+};
+
+struct AppDef : AppNameArgs {
   const FuncType func;
+
+  // full form: reuse an AppNameArgs object + attach the entry point
+  AppDef(AppNameArgs a, FuncType f)
+      : AppNameArgs(std::move(a)), func(std::move(f)) {}
+
+  // convenience: inline metadata, no separate AppNameArgs object needed
+  AppDef(std::string n, std::vector<Arg> args, FuncType f)
+      : AppDef(AppNameArgs(std::move(n), std::move(args)), std::move(f)) {}
 
   std::string help() const {
     std::string text;

@@ -2,10 +2,18 @@ set(target menu)
 
 add_src_libs_ (src the_SRC)
 
-# menu lists the apps registered by play, so it needs play's sources without its main()
-add_src_libs_ (${CMAKE_SOURCE_DIR}/play/src play_SRC)
-list(REMOVE_ITEM play_SRC ${CMAKE_SOURCE_DIR}/play/src/main.cxx)
+# menu only reads app metadata, so it links just one app_def.cxx per registered
+# app, not the apps' entry points or visualization code.
+set(app_defs
+    ${CMAKE_SOURCE_DIR}/play/src/app_def.cxx
+    ${CMAKE_SOURCE_DIR}/nature-of-code/src/app_def.cxx
+)
 
-add_executable(menu ${the_SRC} ${play_SRC})
-target_include_directories(menu PRIVATE ${CMAKE_SOURCE_DIR}/play/src)
+add_executable(menu ${the_SRC} ${app_defs})
+target_include_directories(menu PRIVATE
+    ${CMAKE_SOURCE_DIR}
+    ${CMAKE_SOURCE_DIR}/include
+    ${cli11_SOURCE_DIR}/include
+    ${raylib-cpp_SOURCE_DIR}/include
+)
 target_link_libraries(menu PRIVATE raylib raygui)
