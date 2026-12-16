@@ -101,6 +101,15 @@ std::filesystem::path executable_dir(const char *argv0) {
     return self.parent_path();
 }
 
+// registry keys are executable base names; Windows wants the .exe suffix
+std::filesystem::path executable_path(const std::filesystem::path &dir, const std::string &name) {
+#ifdef _WIN32
+    return dir / (name + ".exe");
+#else
+    return dir / name;
+#endif
+}
+
 bool run_app(const std::filesystem::path &exe, const std::string &app, const std::vector<std::string> &args) {
 #ifdef _WIN32
     const std::string application = exe.string();
@@ -154,17 +163,6 @@ static const std::map<std::string, std::vector<AppNameArgs>> apps = {
 
 int main(int, char **argv) {
     const std::filesystem::path exe_dir = executable_dir(argv[0]);
-#ifdef _WIN32
-    const std::map<std::string, std::filesystem::path> binaries = {
-        {"play", exe_dir / "play.exe"},
-        {"nc", exe_dir / "nc.exe"},
-    };
-#else
-    const std::map<std::string, std::filesystem::path> binaries = {
-        {"play", exe_dir / "play"},
-        {"nc", exe_dir / "nc"},
-    };
-#endif
 
     InitWindow(screen_width, screen_height, "Menu");
     SetTargetFPS(60);
@@ -247,7 +245,7 @@ int main(int, char **argv) {
             if (run_clicked || (run_focused && IsKeyPressed(KEY_ENTER))) {
                 std::vector<std::string> args;
                 for (const Input &in : inputs) args.emplace_back(in.data());
-                run_app(binaries.at(current_binary), selected, args);
+                run_app(executable_path(exe_dir, current_binary), selected, args);
             }
         } break;
         }
