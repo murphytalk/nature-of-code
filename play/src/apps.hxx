@@ -3,5 +3,7 @@
 #include "app.hxx"
 
 // Registry of the apps provided by the play binary.
-// Shared with the menu subproject, which only reads the metadata.
-extern FuncMap apps;
+// Why this is a Meyer's singleton and not a plain namespace-scope global:
+// see the full rationale in nature-of-code/src/apps.hxx (same pattern,
+// same hazard).
+const FuncMap &apps();
