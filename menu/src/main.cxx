@@ -31,37 +31,13 @@ enum class Screen { Main, PlayApps, PlayArgs };
 
 using Input = std::array<char, input_size>;
 
-// Exit swaps the foreground/background the other buttons use while idle, and turns
-// red once hovered or pressed
-constexpr int exit_props[] = {
-    BORDER_COLOR_NORMAL,  BASE_COLOR_NORMAL,  TEXT_COLOR_NORMAL,
-    BORDER_COLOR_FOCUSED, BASE_COLOR_FOCUSED, TEXT_COLOR_FOCUSED,
-    BORDER_COLOR_PRESSED, BASE_COLOR_PRESSED, TEXT_COLOR_PRESSED,
-};
-constexpr unsigned int exit_colors[] = {   // hovered, then pressed
-    0x8f2b2bff, 0xd65c5cff, 0xffffffff,
-    0x6e1f1fff, 0xa63a3aff, 0xffe6e6ff,
-};
-constexpr int exit_style_count = sizeof(exit_props) / sizeof(exit_props[0]);
-constexpr int exit_hover_start = 3;   // exit_props[3..] are the hovered/pressed ones
-
-bool exit_button(Rectangle bounds, const char *text) {
-    const int idle_base = GuiGetStyle(BUTTON, BASE_COLOR_NORMAL);
-    const int idle_text = GuiGetStyle(BUTTON, TEXT_COLOR_NORMAL);
-
-    int saved[exit_style_count];
-    for (int i = 0; i < exit_style_count; ++i) saved[i] = GuiGetStyle(BUTTON, exit_props[i]);
-
-    GuiSetStyle(BUTTON, BASE_COLOR_NORMAL, idle_text);
-    GuiSetStyle(BUTTON, TEXT_COLOR_NORMAL, idle_base);
-    for (int i = exit_hover_start; i < exit_style_count; ++i) {
-        GuiSetStyle(BUTTON, exit_props[i], (int)exit_colors[i - exit_hover_start]);
-    }
-
-    const bool pressed = GuiButton(bounds, text);
-
-    for (int i = 0; i < exit_style_count; ++i) GuiSetStyle(BUTTON, exit_props[i], saved[i]);
-    return pressed;
+// Red hint at the bottom center: same red as sort's "Press q to quit",
+// font size 10 to match the raygui button text (raygui default TEXT_SIZE).
+void draw_hint(const char *text) {
+    constexpr int font_size = 10;
+    const int text_width = MeasureText(text, font_size);
+    DrawText(text, (screen_width - text_width) / 2,
+             screen_height - font_size - 10, font_size, RED);
 }
 
 #ifdef _WIN32
@@ -156,10 +132,34 @@ bool run_app(const std::filesystem::path &exe, const std::string &app, const std
 
 // Registry: binary -> the apps it provides. An app registers here when its
 // app_def.cxx is linked into the menu target (see menu/CMakeLists.txt).
-static const std::map<std::string, std::vector<AppNameArgs>> apps = {
-    {"play", {sort_def}},
-    {"nc", {walker_def}},
-};
+//
+// Why a function-local static instead of a namespace-scope global:
+// dynamic initialization order across translation units is unspecified
+// (C++ standard, [basic.start.dynamic]). This TU's initializers run before
+// play/src/app_def.cxx and nature-of-code/src/app_def.cxx construct
+// sort_def/walker_def, so a namespace-scope `apps` map used to copy those
+// objects while they were still zero-filled .bss memory -- copying a
+// std::string whose internal pointer was 0x0 and crashing with SIGSEGV
+// before main() even started (confirmed with gdb: the fault was inside
+// __static_initialization_and_destruction_0, at menu/src/main.cxx:259).
+//
+// A function-local static is instead initialized on first control flow
+// through the function, which can only happen from main(), after every
+// TU's globals are up. First use is also thread-safe (C++11 "magic
+// statics"). This is the classic remedy for the static initialization
+// order fiasco, known as the Meyer's singleton (Scott Meyers, Effective
+// C++ Item 4); the C++ FAQ prescribes exactly this pattern, see the
+// "Static initialization order fiasco" entry at isocpp.org/wiki/faq.
+//
+// Callers get a const reference, so the registry is built exactly once
+// and never copied.
+static const std::map<std::string, std::vector<AppNameArgs>> &apps() {
+    static const std::map<std::string, std::vector<AppNameArgs>> inst = {
+        {"play", {sort_def}},
+        {"nc", {walker_def}},
+    };
+    return inst;
+}
 
 int main(int, char **argv) {
     const std::filesystem::path exe_dir = executable_dir(argv[0]);
@@ -192,14 +192,13 @@ int main(int, char **argv) {
                 screen = Screen::PlayApps;
             }
 
-            if (exit_button(Rectangle{250, 345, 300, 45}, "Exit")) quit = true;
+            draw_hint("Press space to quit");
+            if (IsKeyPressed(KEY_SPACE)) quit = true;
         } break;
 
         case Screen::PlayApps: {
-            if (GuiButton(Rectangle{20, 20, 100, 40}, "Back")) screen = Screen::Main;
-
             float y = 80;
-            for (const AppNameArgs &def : apps.at(current_binary)) {
+            for (const AppNameArgs &def : apps().at(current_binary)) {
                 if (GuiButton(Rectangle{40, y, 300, 40}, def.name.c_str())) {
                     selected = def.name;
                     arg_defs = def.arg_names;
@@ -213,6 +212,9 @@ int main(int, char **argv) {
                 }
                 y += 50;
             }
+
+            draw_hint("Press space to return");
+            if (IsKeyPressed(KEY_SPACE)) screen = Screen::Main;
         } break;
 
         case Screen::PlayArgs: {
@@ -235,17 +237,32 @@ int main(int, char **argv) {
                 y += 50;
             }
 
-            if (GuiButton(Rectangle{40, 380, 120, 40}, "Back")) screen = Screen::PlayApps;
-
+            // bottom row: Run flush-left with the argument labels, return hint
+            // vertically centered on the same row
+            constexpr int bottom_row_y = screen_height - 40;
             const bool run_focused = (focus == run_index);
             if (run_focused) GuiSetState(STATE_FOCUSED);
-            const bool run_clicked = GuiButton(Rectangle{180, 380, 120, 40}, "Run");
+            const bool run_clicked = GuiButton(Rectangle{40, bottom_row_y, 120, 40}, "Run");
             GuiSetState(STATE_NORMAL);
 
             if (run_clicked || (run_focused && IsKeyPressed(KEY_ENTER))) {
                 std::vector<std::string> args;
                 for (const Input &in : inputs) args.emplace_back(in.data());
                 run_app(executable_path(exe_dir, current_binary), selected, args);
+            }
+
+            // SPACE returns to the app list, but not while an argument text box
+            // is being edited (space is part of the typed value there); TAB or a
+            // click moves focus to Run, then SPACE works again -- and the hint
+            // only shows when it works.
+            const bool editing = (focus < run_index);
+            if (!editing) {
+                constexpr char return_hint[] = "Press space to return";
+                constexpr int return_font_size = 10;
+                const int return_text_width = MeasureText(return_hint, return_font_size);
+                DrawText(return_hint, (screen_width - return_text_width) / 2,
+                         bottom_row_y + (40 - return_font_size) / 2, return_font_size, RED);
+                if (IsKeyPressed(KEY_SPACE)) screen = Screen::PlayApps;
             }
         } break;
         }

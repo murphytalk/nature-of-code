@@ -2,12 +2,16 @@
 #include "apps.hxx"
 #include "play.hxx"
 
-FuncMap apps = {
-    {sort_def.name, AppDef{sort_def,
-        [](const std::vector<std::string>& args){
-            const int w = from_string<int>(args[0]);
-            const int h = from_string<int>(args[1]);
-            const int b = from_string<int>(args[2]);
-            myraylib<sort>(w, h, "Visualize sorting", 60, 0, w, h, b);
-        }}},
-};
+// Meyer's singleton: see nature-of-code/src/apps.hxx for the full rationale.
+const FuncMap &apps() {
+    static const FuncMap inst = {
+        {sort_def.name, AppDef{sort_def,
+            [](const std::vector<std::string>& args){
+                const int w = from_string<int>(args[0]);
+                const int h = from_string<int>(args[1]);
+                const int b = from_string<int>(args[2]);
+                myraylib<sort>(w, h, "Visualize sorting", 60, 0, w, h, b);
+            }}},
+    };
+    return inst;
+}
