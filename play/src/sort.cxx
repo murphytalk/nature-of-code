@@ -1,12 +1,11 @@
-#include "Color.hpp"
-#include "Rectangle.hpp"
 #include "play.hxx"
-#include "raylib.h"
+
 #include <algorithm>
+#include <chrono>
 #include <iterator> // for std::iterator_traits
 #include <random>
-
-using namespace std::chrono_literals;
+#include <string>
+#include <vector>
 
 namespace {
 int random_v(int min, int max) {
@@ -33,13 +32,31 @@ void bubble_sort(RandomIt first, RandomIt last, Compare comp) {
   }
 }
 
-constexpr auto delay_before_sorting = 300ms;
-constexpr auto draw_delay = 1ms;
 constexpr int space_between_bar = 1; // space between bars
 constexpr int frame_margin = 2;
+
+// Both algorithms share one comparisons-per-second rate, derived from the
+// slower one, so bubble sort finishes in about this many seconds while
+// std::sort (fewer comparisons) finishes earlier — same as sort-exam.cxx.
+constexpr double sort_duration_seconds = 10.0;
+
+std::vector<int> make_random(int n) {
+  std::vector<int> values;
+  values.reserve(n);
+  for (int i = 0; i < n; ++i) {
+    values.push_back(random_v(1, n));
+  }
+  return values;
+}
+
+std::string comparison_text(const AnimatedSort::Snapshot &frame,
+                            AnimatedSort::Count total) {
+  return "Comparisons: " + std::to_string(frame.comparisons) + " / " +
+         std::to_string(total);
+}
 } // namespace
 
-sort::sort(int w, int h, int b) : running(-1) {
+sort::sort(int w, int h, int b) {
   /*  let n be num of bars
    *
    *  n * b + (n-1) * s = w
@@ -54,94 +71,71 @@ sort::sort(int w, int h, int b) : running(-1) {
   rc1 = raylib::Rectangle(frame_margin, frame_margin, w, h);
   rc2 = raylib::Rectangle(frame_margin, frame_margin + h + frame_margin, w, h);
 
-  init(n);
-}
-
-sort::~sort() { clear(); }
-
-void sort::clear() {
-  if (sorting1.joinable())
-    sorting1.join();
-  if (sorting2.joinable())
-    sorting2.join();
-}
-
-void sort::init(int n) {
-  if (n == 0) {
-    // run again
-    n = items1.size();
-    items1.clear();
-    items2.clear();
-  }
-  items1.reserve(n);
-  items2.reserve(n);
-
-  for (int i = 0; i < n; ++i) {
-    auto v = random_v(1, n);
-    items1.push_back(v);
-    items2.push_back(v);
-  }
+  element_count = n;
 }
 
 void sort::start() {
-  if (running > 0)
-    return;
-  clear();
+  // ~AnimatedSort removes pacing and joins, so restarting (or quitting)
+  // mid-sort is instant instead of waiting for the old threads to finish.
+  std_sort.reset();
+  bubble.reset();
 
-  auto cmp = [](int a, int b) {
-    std::this_thread::sleep_for(draw_delay);
-    return a < b;
-  };
-  // capture cmp by value , which is a zero member struct copy and will be
-  // optimized away by compiler
-  sorting1 = std::thread([this, cmp]() {
-    running++;
-    TraceLog(LOG_INFO, "running sorting: %d", (int)running);
-    std::sort(items1.begin(), items1.end(), cmp);
-    running--;
-    TraceLog(LOG_INFO, "running sorting: %d", (int)running);
+  // One shared input; each player moves its own copy into its worker thread,
+  // which then owns it exclusively — the render thread never sees it.
+  const auto data = make_random(element_count);
+
+  bubble.emplace(data, [](auto &values, auto less) {
+    bubble_sort(values.begin(), values.end(), less);
+  });
+  std_sort.emplace(data, [](auto &values, auto less) {
+    std::sort(values.begin(), values.end(), less);
   });
 
-  sorting2 = std::thread([this, cmp]() {
-    running++;
-    TraceLog(LOG_INFO, "running sorting: %d", (int)running);
-    bubble_sort(items2.begin(), items2.end(), cmp);
-    running--;
-    TraceLog(LOG_INFO, "running sorting: %d", (int)running);
-  });
+  // Comparison totals come from the preliminary counting runs that each
+  // constructor performed before its worker started.
+  max_total =
+      std::max(bubble->comparison_count(), std_sort->comparison_count());
+
+  start_time = std::chrono::steady_clock::now();
+  started = true;
 }
 
 void sort::update(raylib::Window &window, int screenWidth, int screenHeight) {
-  if (running == 0 && IsKeyPressed(KEY_Q)) {
+  if (!started) {
+    if (IsKeyPressed(KEY_SPACE))
+      start();
+    return;
+  }
+
+  // Playback speed = a comparison budget grown with wall-clock time:
+  // budget = elapsed * comparisons_per_second, capped at the total.
+  const double elapsed = std::chrono::duration<double>(
+                             std::chrono::steady_clock::now() - start_time)
+                             .count();
+  const double comparisons_per_second =
+      static_cast<double>(std::max<AnimatedSort::Count>(max_total, 1)) /
+      sort_duration_seconds;
+  const auto budget = static_cast<AnimatedSort::Count>(
+      std::min(elapsed * comparisons_per_second,
+               static_cast<double>(max_total)));
+
+  bubble->set_budget(budget);
+  std_sort->set_budget(budget);
+
+  const bool finished = std_sort->finished() && bubble->finished();
+
+  if (finished && IsKeyPressed(KEY_Q)) {
     window.Close();
     return;
   }
-  if (running <= 0 && IsKeyPressed(KEY_SPACE)) {
-    running = 0;
-    init(0);
-    start();
+  if (finished && IsKeyPressed(KEY_SPACE)) {
+    start(); // run again with fresh random data
   }
-}
-
-void sort::draw_sorting_bars(const raylib::Color &clr) {
-  for (int i = 0; i < items1.size(); ++i) {
-    draw_one_sorting_bar(clr, "std::sort", rc1, items1, i);
-    draw_one_sorting_bar(clr, "bubble sort", rc2, items2, i);
-  }
-}
-
-void sort::draw_one_sorting_bar(const raylib::Color &clr, const char *sort_name,
-                                raylib::Rectangle &rc,
-                                const std::vector<int> &items, int i) {
-  clr.DrawText(sort_name, frame_margin, rc.y + frame_margin, 10);
-  int barHeight = items[i] * bar_height_unit;
-  clr.DrawRectangle(i * (bar_width + 1), rc.y + rc.height - barHeight,
-                    bar_width, barHeight);
 }
 
 void sort::draw(raylib::Window &window, int screenWidth, int screenHeight) {
   ClearBackground(RAYWHITE);
-  if (running < 0) {
+  if (!started) {
     raylib::Color foreground(0, 68, 130);
     constexpr char txt[] = "Press space to run";
     constexpr int font_size = 50;
@@ -150,8 +144,14 @@ void sort::draw(raylib::Window &window, int screenWidth, int screenHeight) {
     float posY = (screenHeight - font_size) / 2.0f;
     foreground.DrawText(txt, posX, posY, font_size);
   } else {
-    draw_sorting_bars(BLACK);
-    if (running == 0) {
+    // Copy snapshots out under the players' mutexes, then draw from the
+    // copies — no lock is ever held while drawing (sort-exam.cxx pattern).
+    const auto std_frame = std_sort->snapshot();
+    const auto bubble_frame = bubble->snapshot();
+
+    draw_sorting_bars(BLACK, std_frame, bubble_frame);
+
+    if (std_frame.finished && bubble_frame.finished) {
       constexpr char txt[] = "Press q to quit";
       constexpr int font_size = 20;
       const auto textWidth = MeasureText(txt, font_size);
@@ -159,4 +159,28 @@ void sort::draw(raylib::Window &window, int screenWidth, int screenHeight) {
       raylib::Color(RED).DrawText(txt, posX, 10, font_size);
     }
   }
+}
+
+void sort::draw_sorting_bars(const raylib::Color &clr,
+                             const AnimatedSort::Snapshot &std_frame,
+                             const AnimatedSort::Snapshot &bubble_frame) {
+  // Panel titles and comparison counters, drawn once per panel.
+  clr.DrawText("std::sort", frame_margin, rc1.y + frame_margin, 10);
+  clr.DrawText(comparison_text(std_frame, std_sort->comparison_count()),
+               frame_margin, rc1.y + frame_margin + 12, 10);
+  clr.DrawText("bubble sort", frame_margin, rc2.y + frame_margin, 10);
+  clr.DrawText(comparison_text(bubble_frame, bubble->comparison_count()),
+               frame_margin, rc2.y + frame_margin + 12, 10);
+
+  for (int i = 0; i < (int)std_frame.values.size(); ++i) {
+    draw_one_sorting_bar(clr, rc1, std_frame.values, i);
+    draw_one_sorting_bar(clr, rc2, bubble_frame.values, i);
+  }
+}
+
+void sort::draw_one_sorting_bar(const raylib::Color &clr, raylib::Rectangle &rc,
+                                const std::vector<int> &items, int i) {
+  int barHeight = items[i] * bar_height_unit;
+  clr.DrawRectangle(i * (bar_width + 1), rc.y + rc.height - barHeight,
+                    bar_width, barHeight);
 }
