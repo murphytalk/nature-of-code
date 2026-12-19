@@ -1,6 +1,20 @@
 #pragma once
 
 #include <app.hxx>
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOGDI
+#define NOGDI
+#endif
+#ifndef NOUSER
+#define NOUSER
+#endif
+#include <windows.h>
+#undef near
+#undef far
+#endif
 #include <raylib-cpp.hpp>
 
 class walker {
