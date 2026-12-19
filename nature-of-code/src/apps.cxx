@@ -6,6 +6,8 @@
 // static is constructed on first use -- from main(), after every TU's
 // dynamic initializers have run -- so `walker_def` from app_def.cxx is
 // guaranteed to be fully constructed before this map copies it.
+namespace nc {
+
 const FuncMap &apps() {
     static const FuncMap inst = {
         {walker_def.name, AppDef{walker_def,
@@ -15,3 +17,5 @@ const FuncMap &apps() {
     };
     return inst;
 }
+
+} // namespace nc

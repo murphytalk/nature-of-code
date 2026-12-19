@@ -3,6 +3,8 @@
 #include "play.hxx"
 
 // Meyer's singleton: see nature-of-code/src/apps.hxx for the full rationale.
+namespace play {
+
 const FuncMap &apps() {
     static const FuncMap inst = {
         {sort_def.name, AppDef{sort_def,
@@ -16,3 +18,5 @@ const FuncMap &apps() {
     };
     return inst;
 }
+
+} // namespace play
