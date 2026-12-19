@@ -164,7 +164,7 @@ bool run_app(const std::filesystem::path &exe, const std::string &app, const std
 // dynamic initialization order across translation units is unspecified
 // (C++ standard, [basic.start.dynamic]). This TU's initializers run before
 // play/src/app_def.cxx and nature-of-code/src/app_def.cxx construct
-// sort_def/walker_def, so a namespace-scope `apps` map used to copy those
+// play::sort_def/nc::walker_def, so a namespace-scope `apps` map used to copy those
 // objects while they were still zero-filled .bss memory -- copying a
 // std::string whose internal pointer was 0x0 and crashing with SIGSEGV
 // before main() even started (confirmed with gdb: the fault was inside
@@ -182,8 +182,8 @@ bool run_app(const std::filesystem::path &exe, const std::string &app, const std
 // and never copied.
 static const std::map<std::string, std::vector<AppNameArgs>> &apps() {
     static const std::map<std::string, std::vector<AppNameArgs>> inst = {
-        {"play", {sort_def}},
-        {"nc", {walker_def}},
+        {"play", {play::sort_def}},
+        {"nc", {nc::walker_def}},
     };
     return inst;
 }

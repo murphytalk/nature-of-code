@@ -17,4 +17,8 @@
 // (Scott Meyers, Effective C++ Item 4), the standard remedy for the static
 // initialization order fiasco; see the "Static initialization order fiasco"
 // entry in the C++ FAQ (isocpp.org/wiki/faq/ctors#static-init-order).
+namespace nc {
+
 const FuncMap &apps();
+
+} // namespace nc
