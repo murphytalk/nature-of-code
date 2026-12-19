@@ -283,6 +283,14 @@ int main(int, char **argv) {
 
         case Screen::PlayArgs: {
             const int run_index = static_cast<int>(arg_defs.size());
+
+			if (run_index == 0) {
+				std::vector<std::string> args;
+			    run_app(executable_path(exe_dir, current_binary), selected, args);
+				screen = Screen::PlayApps;
+				break;
+			}
+
             const bool control_down = IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL);
 
             if (control_down && IsKeyDown(KEY_SPACE)) screen = Screen::Main;
