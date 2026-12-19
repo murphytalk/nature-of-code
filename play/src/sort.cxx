@@ -143,7 +143,7 @@ void sort::draw(raylib::Window &window, int screenWidth, int screenHeight) {
     foreground.DrawText(txt, posX, posY, font_size);
   } else {
     // Copy snapshots out under the players' mutexes, then draw from the
-    // copies — no lock is ever held while drawing (sort-exam.cxx pattern).
+    // copies — no lock is ever held while drawing.
     const auto std_frame = std_sort->snapshot();
     const auto bubble_frame = bubble->snapshot();
 
