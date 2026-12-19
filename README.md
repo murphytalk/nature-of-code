@@ -1,4 +1,39 @@
-Inspired by https://natureofcode.com/
+## What is this?
+
+Inspired by https://natureofcode.com/, Daniel Shiffman's book on coding
+simulations of natural systems.
+
+A collection of small sketches and playground apps, built with raylib and
+raygui to visualize and explore nature. Instead of the book's JavaScript,
+everything here is written in C++20. The side project serves two purposes:
+
+1. Sharpen my C++ skills, especially modern C++20.
+2. A stepping stone to my grand indie game: no title (yet), no time limit,
+   no budget 🤣, and no pressure to ship (if ever).
+
+## Run
+
+The build produces three binaries in `build/<preset>/bin/`: `nc` (Nature of
+Code sketches), `play` (playground apps such as the sort visualizer), and
+`menu`, their launcher. The app binaries also run apps straight from the CLI
+(`-l` lists them):
+
+```sh
+./play -a sort 1024 768 2 5
+```
+
+`menu` is a raygui, keyboard-first front end for the same apps:
+
+- `1`/`2` pick a collection, `1`-`9`/`0` pick an app on the page,
+  `PgUp`/`PgDn` page, `Space` goes back
+- arguments are text boxes prefilled with defaults; `Tab` cycles focus,
+  `Ctrl+Enter` runs, `Ctrl+Space` returns
+
+Apps register as metadata only: each project declares its apps as
+`AppNameArgs` (name plus argument names and defaults) in its `src/app_def.cxx`,
+inside its own namespace (`play::`, `nc::`). The menu links just those
+`app_def.cxx` files — not the apps' code — so a new project plugs in by adding
+one `app_def.cxx` to `menu/CMakeLists.txt`.
 
 ## Build
 
@@ -28,3 +63,4 @@ Windows, use a shell where the selected compiler (for example, MSVC) is
 available to Ninja.
 
 Tests are not registered with CTest yet.
+
