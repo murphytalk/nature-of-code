@@ -4,6 +4,7 @@
 #include "nature-of-code/src/app_def.hxx"
 #include "play/src/app_def.hxx"
 
+#include <algorithm>
 #include <array>
 #include <cstdio>
 #include <cstring>
@@ -42,6 +43,28 @@ void draw_hint(const char *text) {
     const int text_width = MeasureText(text, font_size);
     DrawText(text, (screen_width - text_width) / 2,
              screen_height - font_size - 10, font_size, RED);
+}
+
+// Buttons are numbered 1-9 in order and 0 for the tenth; the digit is
+// prefixed to the visible label so the hotkey is discoverable.
+std::string numbered_label(int one_based, const std::string &name) {
+    char buf[96];
+    std::snprintf(buf, sizeof(buf), "[%d] %s", one_based == 10 ? 0 : one_based, name.c_str());
+    return buf;
+}
+
+// Returns 1..10 when a digit key was pressed this frame (main row or keypad),
+// else 0. 1 addresses the first visible button, 0 the tenth.
+int number_key_pressed() {
+    constexpr KeyboardKey digits[20] = {
+        KEY_ONE, KEY_TWO, KEY_THREE, KEY_FOUR, KEY_FIVE,
+        KEY_SIX, KEY_SEVEN, KEY_EIGHT, KEY_NINE, KEY_ZERO,
+        KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4, KEY_KP_5,
+        KEY_KP_6, KEY_KP_7, KEY_KP_8, KEY_KP_9, KEY_KP_0};
+    for (int i = 0; i < 10; ++i) {
+        if (IsKeyPressed(digits[i]) || IsKeyPressed(digits[10 + i])) return i + 1;
+    }
+    return 0;
 }
 
 #ifdef _WIN32
@@ -179,6 +202,8 @@ int main(int, char **argv) {
     std::vector<Input> inputs;
     // Index into arg_defs: which text box is being edited
     int focus = 0;
+    // PlayApps pagination: buttons are numbered 1-9/0 per page
+    int apps_page = 0;
     bool quit = false;
 
     while (!WindowShouldClose()) {
@@ -187,37 +212,72 @@ int main(int, char **argv) {
 
         switch (screen) {
         case Screen::Main: {
-            if (GuiButton(Rectangle{250, 150, 300, 60}, "Nature Of Code")) {
+            const int pick = number_key_pressed();
+            if (GuiButton(Rectangle{250, 150, 300, 60}, numbered_label(1, "Nature Of Code").c_str()) ||
+                pick == 1) {
                 current_binary = "nc";
+                apps_page = 0;
                 screen = Screen::PlayApps;
             }
-            if (GuiButton(Rectangle{250, 240, 300, 60}, "Play")) {
+            if (GuiButton(Rectangle{250, 240, 300, 60}, numbered_label(2, "Play").c_str()) || pick == 2) {
                 current_binary = "play";
+                apps_page = 0;
                 screen = Screen::PlayApps;
             }
 
-            draw_hint("Press space to quit");
+            draw_hint("1/2:select      Space:quit");
             if (IsKeyPressed(KEY_SPACE)) quit = true;
         } break;
 
         case Screen::PlayApps: {
-            float y = 80;
-            for (const AppNameArgs &def : apps().at(current_binary)) {
-                if (GuiButton(Rectangle{40, y, 300, 40}, def.name.c_str())) {
+            const std::vector<AppNameArgs> &list = apps().at(current_binary);
+            constexpr int per_page = 10; // digits 1-9/0 address one page
+            const int count = static_cast<int>(list.size());
+            const int pages = std::max(1, (count + per_page - 1) / per_page);
+            apps_page = std::min(apps_page, pages - 1);
+            if (IsKeyPressed(KEY_PAGE_UP)) apps_page = std::max(0, apps_page - 1);
+            if (IsKeyPressed(KEY_PAGE_DOWN)) apps_page = std::min(pages - 1, apps_page + 1);
+
+            const int page_start = apps_page * per_page;
+            const int page_count = std::min(per_page, count - page_start);
+
+            // A full page must fit between the title row and the bottom hint;
+            // ten rows at the default 50px step would not, so shrink the row
+            // height when the page is too tall (hint text starts at ~430).
+            constexpr float top = 80.0f;
+            constexpr float hint_top = 424.0f;
+            constexpr float gap = 10.0f;
+            float h = 40.0f;
+            if (page_count * (h + gap) - gap > hint_top - top) {
+                h = (hint_top - top + gap) / page_count - gap;
+            }
+
+            const int pick = number_key_pressed();
+            float y = top;
+            for (int i = 0; i < page_count; ++i) {
+                const AppNameArgs &def = list[page_start + i];
+                // digit hotkey addresses the visible page: key 1 -> first row,
+                // key 0 -> tenth row
+                const bool hotkey = (pick != 0 && pick - 1 == i);
+                if (GuiButton(Rectangle{40, y, 300, h}, numbered_label(i + 1, def.name).c_str()) || hotkey) {
                     selected = def.name;
                     arg_defs = def.arg_names;
                     inputs.assign(arg_defs.size(), Input{});
-                    for (size_t i = 0; i < arg_defs.size(); ++i) {
-                        std::snprintf(inputs[i].data(), input_size, "%s", arg_defs[i].second.c_str());
+                    for (size_t a = 0; a < arg_defs.size(); ++a) {
+                        std::snprintf(inputs[a].data(), input_size, "%s", arg_defs[a].second.c_str());
                     }
                     focus = 0;
                     if (!inputs.empty()) textBoxCursorIndex = (int)std::strlen(inputs[0].data());
                     screen = Screen::PlayArgs;
                 }
-                y += 50;
+                y += h + gap;
             }
 
-            draw_hint("Press space to return");
+            if (pages > 1) {
+                draw_hint("1-9/0:select      PgUp/PgDn:page      Space:return");
+            } else {
+                draw_hint("1-9/0:select      Space:return");
+            }
             if (IsKeyPressed(KEY_SPACE)) screen = Screen::Main;
         } break;
 
