@@ -8,8 +8,10 @@ raygui to visualize and explore nature. Instead of the book's JavaScript,
 everything here is written in C++20. The side project serves two purposes:
 
 1. Sharpen my C++ skills, especially modern C++20.
-2. A stepping stone to my grand indie game: no title (yet), no time limit,
-   no budget 🤣, and no pressure to ship (if ever).
+2. A stepping stone to my grand indie game, featuring:
+   - no title (yet)
+   - no budget 🤣
+   - no pressure to ship (if ever)
 
 ## Run
 
