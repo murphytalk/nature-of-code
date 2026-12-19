@@ -35,11 +35,6 @@ void bubble_sort(RandomIt first, RandomIt last, Compare comp) {
 constexpr int space_between_bar = 1; // space between bars
 constexpr int frame_margin = 2;
 
-// Both algorithms share one comparisons-per-second rate, derived from the
-// slower one, so bubble sort finishes in about this many seconds while
-// std::sort (fewer comparisons) finishes earlier — same as sort-exam.cxx.
-constexpr double sort_duration_seconds = 10.0;
-
 std::vector<int> make_random(int n) {
   std::vector<int> values;
   values.reserve(n);
@@ -56,7 +51,10 @@ std::string comparison_text(const AnimatedSort::Snapshot &frame,
 }
 } // namespace
 
-sort::sort(int w, int h, int b) {
+sort::sort(int w, int h, int b, double seconds)
+    // a non-positive duration would divide by zero when deriving the
+    // comparisons-per-second pace in update(); keep it at least playable
+    : replay_seconds(std::max(seconds, 0.1)) {
   /*  let n be num of bars
    *
    *  n * b + (n-1) * s = w
@@ -114,7 +112,7 @@ void sort::update(raylib::Window &window, int screenWidth, int screenHeight) {
                              .count();
   const double comparisons_per_second =
       static_cast<double>(std::max<AnimatedSort::Count>(max_total, 1)) /
-      sort_duration_seconds;
+      replay_seconds;
   const auto budget = static_cast<AnimatedSort::Count>(
       std::min(elapsed * comparisons_per_second,
                static_cast<double>(max_total)));
