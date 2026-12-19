@@ -177,7 +177,7 @@ int main(int, char **argv) {
     std::string selected;
     std::vector<Arg> arg_defs;
     std::vector<Input> inputs;
-    // Index into arg_defs, or arg_defs.size() when the Run button is focused
+    // Index into arg_defs: which text box is being edited
     int focus = 0;
     bool quit = false;
 
@@ -222,11 +222,14 @@ int main(int, char **argv) {
         } break;
 
         case Screen::PlayArgs: {
-            const int run_index = (int)arg_defs.size();
+            const int run_index = static_cast<int>(arg_defs.size());
+            const bool control_down = IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL);
 
-            if (IsKeyPressed(KEY_TAB)) {
-                focus = (focus + 1) % (run_index + 1);
-                if (focus < run_index) textBoxCursorIndex = (int)std::strlen(inputs[focus].data());
+            if (control_down && IsKeyDown(KEY_SPACE)) screen = Screen::Main;
+
+            if (IsKeyPressed(KEY_TAB) && run_index > 0) {
+                focus = (focus + 1) % run_index;
+                textBoxCursorIndex = static_cast<int>(std::strlen(inputs[focus].data()));
             }
 
             GuiLabel(Rectangle{40, 20, 400, 40}, selected.c_str());
@@ -241,33 +244,13 @@ int main(int, char **argv) {
                 y += 50;
             }
 
-            // bottom row: Run flush-left with the argument labels, return hint
-            // vertically centered on the same row
-            constexpr int bottom_row_y = screen_height - 40;
-            const bool run_focused = (focus == run_index);
-            if (run_focused) GuiSetState(STATE_FOCUSED);
-            const bool run_clicked = GuiButton(Rectangle{40, bottom_row_y, 120, 40}, "Run");
-            GuiSetState(STATE_NORMAL);
-
-            if (run_clicked || (run_focused && IsKeyPressed(KEY_ENTER))) {
+            if (control_down && (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER))) {
                 std::vector<std::string> args;
                 for (const Input &in : inputs) args.emplace_back(in.data());
                 run_app(executable_path(exe_dir, current_binary), selected, args);
             }
 
-            // SPACE returns to the app list, but not while an argument text box
-            // is being edited (space is part of the typed value there); TAB or a
-            // click moves focus to Run, then SPACE works again -- and the hint
-            // only shows when it works.
-            const bool editing = (focus < run_index);
-            if (!editing) {
-                constexpr char return_hint[] = "Press space to return";
-                constexpr int return_font_size = 10;
-                const int return_text_width = MeasureText(return_hint, return_font_size);
-                DrawText(return_hint, (screen_width - return_text_width) / 2,
-                         bottom_row_y + (40 - return_font_size) / 2, return_font_size, RED);
-                if (IsKeyPressed(KEY_SPACE)) screen = Screen::PlayApps;
-            }
+            draw_hint("Ctrl+Enter:Run      Ctrl+Space:Return");
         } break;
         }
 
