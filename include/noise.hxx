@@ -190,6 +190,23 @@ inline float map(float v, float inLo, float inHi, float outLo, float outHi) {
     return outLo + t * (outHi - outLo);
 }
 
+template <std::size_t Dimensions> 
+inline float fbm(noise::PerlinNoise<Dimensions>& perlin, float x, float y) {
+	float sum = 0.0f, total = 0.0f;
+	float amplitude = 0.5f, frequency = 1.0f;
+
+	for (int octave = 0; octave < 4; ++octave) {
+		// The offset keeps the layers' grid points from lining up.
+		const float shift = 17.3f * octave;
+		sum += amplitude * perlin.noise(x * frequency + shift,
+			y * frequency + shift);
+		total += amplitude;
+		amplitude *= 0.5f;
+		frequency *= 2.0f;
+	}
+	return sum / total; // stays in [0, 1]
+}
+
 } // namespace noise
 
 #ifdef TEST_MAIN
