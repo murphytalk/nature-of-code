@@ -23,11 +23,11 @@ class perlin_noise_walker {
 	float tx, ty;
 	float speed;
 	int radius;
-    noise::PerlinNoise<1> noise2D;
+    noise::PerlinNoise<1> noise;
     RenderTexture2D canvas;
 public:
     perlin_noise_walker(int w, int h, int seed, int size, float speed)
-        : tx(0), ty(10000), noise2D(seed), canvas(LoadRenderTexture(w, h)), speed(speed) {
+        : tx(0), ty(10000), noise(seed), canvas(LoadRenderTexture(w, h)), speed(speed) {
 		radius = size / 2;
 
         // Clear once into an offscreen render texture so the trail persists
@@ -42,8 +42,8 @@ public:
     perlin_noise_walker(const perlin_noise_walker&) = delete;
     perlin_noise_walker& operator=(const perlin_noise_walker&) = delete;
     void update(raylib::Window&, int w, int h) {
-        x = noise::map(noise2D.noise(tx), 0, 1, 0, w);
-        y = noise::map(noise2D.noise(ty), 0, 1, 0, h);
+        x = noise::map(noise.noise(tx), 0, 1, 0, w);
+        y = noise::map(noise.noise(ty), 0, 1, 0, h);
 
 		tx += speed;
 		ty += speed;

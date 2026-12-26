@@ -182,8 +182,8 @@ bool run_app(const std::filesystem::path &exe, const std::string &app, const std
 // and never copied.
 static const std::map<std::string, std::vector<AppNameArgs>> &apps() {
     static const std::map<std::string, std::vector<AppNameArgs>> inst = {
-        {"play", {play::sort_def}},
-        {"nc", {nc::walker_def}},
+        {"play", play::play_apps},
+        {"nc", nc::nc_apps},
     };
     return inst;
 }
