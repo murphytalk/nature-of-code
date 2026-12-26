@@ -1,8 +1,8 @@
 #pragma once
 #include "CLI/CLI.hpp"
-#include <CLI/CLI.hpp>
 #include <Color.hpp>
 #include <Window.hpp>
+#include <concepts>
 #include <functional>
 #include <iostream>
 #include <map>
@@ -31,6 +31,11 @@ void myraylib(int width, int height, const char *title, const int fps,
 #ifdef __linux__
   ClearWindowState(FLAG_WINDOW_HIDDEN);
 #endif
+#if 0
+  auto pos = window.GetPosition();
+  std::cout << "pos=" << pos.x << "," << pos.y
+      << " size=" << window.GetWidth() << "x" << window.GetHeight() << '\n';
+#endif
   auto app = std::make_unique<App>(std::forward<Args>(args)...);
 
   SetTargetFPS(fps);
@@ -52,7 +57,21 @@ void myraylib(int width, int height, const char *title, const int fps,
     //----------------------------------------------------------------------------------
   }
 }
-
+// Default fps (60) and flags (0u) overload.
+// std::constructible_from<App, Args...> constrains this overload so it is only
+// selected when `args...` can actually construct `App`. Without it, callers
+// passing literal `60, 0` for (fps, flags) would match the forwarding pack
+// `Args&&...` better than the primary overload's `unsigned int flags` (since
+// `0` is `int`, requiring a conversion), hijacking the call into the wrong
+// overload and causing infinite recursion or a constructor mismatch.
+template <class App, typename... Args>
+  requires std::constructible_from<App, Args...>
+inline void myraylib(int width, int height, const char *title,
+              // App constructor parameters
+              Args &&...args) {
+  myraylib<App>(width, height, title, 60, 0u, std::forward<Args>(args)...);
+}
+ 
 template <typename T> T from_string(const std::string &str) {
   std::istringstream iss(str);
   T value;

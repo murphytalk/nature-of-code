@@ -16,23 +16,47 @@
 #undef far
 #endif
 #include <raylib-cpp.hpp>
+#include <noise.hxx>
 
-class walker {
+class perlin_noise_walker {
+	int x, y;
+	float tx, ty;
+	float speed;
+	int radius;
+    noise::PerlinNoise<1> noise2D;
+    RenderTexture2D canvas;
 public:
-    walker() {}
-    ~walker() {}
-    void update(raylib::Window&, int, int) {}
-    void draw(raylib::Window& window, int screenWidth, int screenHeight) {
-        raylib::Color foreground(0, 68, 130);
-        raylib::Color background = RAYWHITE;
+    perlin_noise_walker(int w, int h, int seed, int size, float speed)
+        : tx(0), ty(10000), noise2D(seed), canvas(LoadRenderTexture(w, h)), speed(speed) {
+		radius = size / 2;
 
-        window.ClearBackground(background);
+        // Clear once into an offscreen render texture so the trail persists
+        // across frames regardless of double/triple buffering.
+        BeginTextureMode(canvas);
+        ClearBackground(RAYWHITE);
+        EndTextureMode();
+    }
+    ~perlin_noise_walker() {
+        UnloadRenderTexture(canvas);
+    }
+    perlin_noise_walker(const perlin_noise_walker&) = delete;
+    perlin_noise_walker& operator=(const perlin_noise_walker&) = delete;
+    void update(raylib::Window&, int w, int h) {
+        x = noise::map(noise2D.noise(tx), 0, 1, 0, w);
+        y = noise::map(noise2D.noise(ty), 0, 1, 0, h);
 
-        foreground.DrawRectangle(screenWidth / 2 - 128, screenHeight / 2 - 128, 256, 256);
-        background.DrawRectangle(screenWidth / 2 - 112, screenHeight / 2 - 112, 224, 224);
-        foreground.DrawText("raylib", screenWidth / 2 - 44, screenHeight / 2 + 24, 50);
-        foreground.DrawText("cpp", screenWidth / 2 - 74, screenHeight / 2 + 54, 50);
+		tx += speed;
+		ty += speed;
+    }
+    void draw(raylib::Window&, int, int) {
+        BeginTextureMode(canvas);
+        DrawCircle(x, y, radius, LIGHTGRAY);
+        DrawCircleLines(x, y, radius, BLACK);
+        EndTextureMode();
 
-        DrawText("this is NOT a texture!", 350, 370, 10, GRAY);
+        // OpenGL render textures are vertically flipped.
+        const Rectangle src{0.0f, 0.0f, static_cast<float>(canvas.texture.width),
+                            -static_cast<float>(canvas.texture.height)};
+        DrawTextureRec(canvas.texture, src, {0.0f, 0.0f}, WHITE);
     }
 };

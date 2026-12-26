@@ -11,8 +11,13 @@ namespace nc {
 const FuncMap &apps() {
     static const FuncMap inst = {
         {walker_def.name, AppDef{walker_def,
-            [](const std::vector<std::string>&){
-                myraylib<walker>(800, 450, "raylib [shapes] example - raylib logo using shapes", 60, 0);
+            [](const std::vector<std::string>& args){
+                const int w = from_string<int>(args[0]);
+                const int h = from_string<int>(args[1]);
+                const int seed= from_string<int>(args[2]);
+                const int size = from_string<int>(args[3]);
+                const float speed = from_string<float>(args[4]);
+                myraylib<perlin_noise_walker>(w,h,"Perlin Noise Walker", w,h,seed,size,speed);
             }}},
     };
     return inst;

@@ -12,6 +12,7 @@
 #include <random>
 #include <utility>
 
+namespace noise{
 // Gradient noise in 1 to 8 dimensions, single precision.
 //
 // Output
@@ -182,6 +183,14 @@ private:
         return t * t * t * (t * (t * 6.0f - 15.0f) + 10.0f);
     }
 };
+
+// maps a value from one range to another, e.g. map(0.5, 0, 1, 0, 10) = 5
+inline float map(float v, float inLo, float inHi, float outLo, float outHi) {
+    const float t = (v - inLo) / (inHi - inLo);   // requires inHi != inLo
+    return outLo + t * (outHi - outLo);
+}
+
+} // namespace noise
 
 #ifdef TEST_MAIN
 int main() {
