@@ -7,7 +7,8 @@
 // namespaces keep the symbols collision-free.
 namespace nc {
 
-// metadata only (no entry point), mirroring play/src/app_def.hxx
-extern AppNameArgs walker_def;
+	// metadata only (no entry point), mirroring play/src/app_def.hxx
+	extern AppNameArgs walker_def, cloud_def;
+	extern std::vector<AppNameArgs> nc_apps;
 
 } // namespace nc
