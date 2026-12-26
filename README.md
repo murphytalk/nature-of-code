@@ -9,8 +9,8 @@ everything here is written in C++20. The side project serves two purposes:
 
 1. Sharpen my C++ skills, especially modern C++20.
 2. A stepping stone to my grand indie game, featuring:
-   - no title (yet)
    - no budget 🤣
+   - no title (yet)
    - no pressure to ship (if ever)
 
 ## Run
