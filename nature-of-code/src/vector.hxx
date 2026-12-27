@@ -38,15 +38,18 @@ namespace nc::detail {
 			acceleration = raylib::Vector2(-0.001f, 0.01f);
 		}
 
-		void update(int w, int h) {
+		// dt in seconds from GetFrameTime(): acceleration is px/s^2 and
+		// velocity px/s, so the motion is the same at any frame rate instead
+		// of being hard-wired to the 60 FPS cap.
+		void update(int w, int h, float dt) {
 		    const raylib::Vector2 mouse = raylib::Mouse::GetPosition();
 		    const raylib::Vector2 dir = mouse - pos;
 			acceleration = dir.Normalize().Scale(accelerate_scale);
-			velocity += acceleration;
+			velocity += acceleration * dt;
 			if (velocity.Length() > max_speed) {
 				velocity = velocity.Normalize().Scale(max_speed);
 			}
-			pos += velocity;
+			pos += velocity * dt;
 			check_edges(w,h);
 		}
 	};
@@ -66,7 +69,7 @@ public:
     move_to_mouse(const move_to_mouse&) = delete;
     move_to_mouse& operator=(const move_to_mouse&) = delete;
     void update(raylib::Window&, int w, int h) {
-		m.update(w, h);
+		m.update(w, h, GetFrameTime());
     }
     void draw(raylib::Window&, int, int) {
 		ClearBackground(RAYWHITE);
