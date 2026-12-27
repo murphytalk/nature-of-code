@@ -33,11 +33,6 @@ void myraylib(int width, int height, const char *title, const int fps,
 #ifdef __linux__
   ClearWindowState(FLAG_WINDOW_HIDDEN);
 #endif
-#if 0
-  auto pos = window.GetPosition();
-  std::cout << "pos=" << pos.x << "," << pos.y
-      << " size=" << window.GetWidth() << "x" << window.GetHeight() << '\n';
-#endif
   auto app = std::make_unique<App>(std::forward<Args>(args)...);
 
   SetTargetFPS(fps);
