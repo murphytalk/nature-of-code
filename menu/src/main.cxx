@@ -11,6 +11,7 @@
 #include <filesystem>
 #include <map>
 #include <string>
+#include <utility>
 #include <vector>
 
 #ifdef _WIN32
@@ -22,7 +23,7 @@
 #define NOUSER
 #include <windows.h>
 #else
-#include <csignal>
+#include <sys/wait.h>
 #include <unistd.h>
 #endif
 
@@ -113,14 +114,64 @@ std::filesystem::path executable_path(const std::filesystem::path &dir, const st
 #endif
 }
 
-// Fire-and-forget spawn: the app opens its own window, so the menu does not
-// need to wait for it -- waiting froze the menu's message loop for the whole
-// run (Windows showed "not responding"). Returns false when the binary is
-// missing or the spawn itself fails, so callers can show a hint instead of
-// failing silently.
-bool run_app(const std::filesystem::path &exe, const std::string &app, const std::vector<std::string> &args) {
-    if (!std::filesystem::exists(exe)) {
+// A launched app process, polled without blocking so the menu can report
+// "running" and "exited with error" instead of losing all feedback.
+struct ChildApp {
+#ifdef _WIN32
+    void *process = nullptr; // HANDLE
+#else
+    int pid = -1;
+#endif
+    std::string app;
+
+    bool valid() const {
+#ifdef _WIN32
+        return process != nullptr;
+#else
+        return pid > 0;
+#endif
+    }
+
+    // True while the child is still alive; once false, exit_code() is valid.
+    bool poll() {
+#ifdef _WIN32
+        if (WaitForSingleObject(process, 0) != WAIT_OBJECT_0)
+            return true; // still running
+        DWORD code = 0;
+        GetExitCodeProcess(process, &code);
+        CloseHandle(process);
+        process = nullptr;
+        exit_code = static_cast<int>(code);
         return false;
+#else
+        int status = 0;
+        const pid_t r = waitpid(pid, &status, WNOHANG);
+        if (r == 0)
+            return true; // still running
+        if (r < 0) {
+            // Not our child anymore (should not happen without SIG_IGN);
+            // treat as a failed exit rather than hanging forever.
+            pid = -1;
+            exit_code = -1;
+            return false;
+        }
+        exit_code = WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+        pid = -1;
+        return false;
+#endif
+    }
+
+    int exit_code = 0;
+};
+
+// Spawns the app without waiting for it (waiting froze the menu's message
+// loop; Windows showed "not responding"). Returns a ChildApp on success,
+// or an invalid one when the binary is missing or the spawn fails.
+ChildApp run_app(const std::filesystem::path &exe, const std::string &app, const std::vector<std::string> &args) {
+    ChildApp child;
+    child.app = app;
+    if (!std::filesystem::exists(exe)) {
+        return child;
     }
 #ifdef _WIN32
     const std::string application = exe.string();
@@ -134,12 +185,12 @@ bool run_app(const std::filesystem::path &exe, const std::string &app, const std
     PROCESS_INFORMATION pi{};
     if (!CreateProcessA(application.c_str(), cmdline.data(), nullptr, nullptr, FALSE,
                         0, nullptr, nullptr, &si, &pi)) {
-        return false;
+        return child;
     }
-    // The child outlives us if the menu quits first; no handle retention.
+    // Keep hProcess for the exit poll; close the thread handle only.
     CloseHandle(pi.hThread);
-    CloseHandle(pi.hProcess);
-    return true;
+    child.process = pi.hProcess;
+    return child;
 #else
     std::vector<std::string> storage{exe.string(), "-a", app};
     storage.insert(storage.end(), args.begin(), args.end());
@@ -148,16 +199,17 @@ bool run_app(const std::filesystem::path &exe, const std::string &app, const std
     for (std::string &s : storage) argv.push_back(s.data());
     argv.push_back(nullptr);
 
-    // SIG_IGN for SIGCHLD auto-reaps, so no zombie accumulates per launch.
-    std::signal(SIGCHLD, SIG_IGN);
-
     const pid_t pid = fork();
-    if (pid < 0) return false;
+    if (pid < 0) return child;
     if (pid == 0) {
         execv(argv[0], argv.data());
         _exit(127);
     }
-    return true;
+    // No SIGCHLD SIG_IGN here: it would auto-reap and break waitpid(WNOHANG).
+    // The menu polls each frame; if the menu quits first the child is
+    // reparented to init and reaped there.
+    child.pid = pid;
+    return child;
 #endif
 }
 
@@ -198,6 +250,8 @@ int main(int, char **argv) {
     // Shown for ~2s as the red hint when a launch fails (e.g. binary missing)
     std::string run_error;
     int error_frames = 0;
+    // The app spawned most recently; polled each frame for exit feedback.
+    ChildApp running_child;
     bool quit = false;
 
     while (!WindowShouldClose()) {
@@ -280,9 +334,12 @@ int main(int, char **argv) {
 
 			if (run_index == 0) {
 				std::vector<std::string> args;
-				if (!run_app(executable_path(exe_dir, current_binary), selected, args)) {
+				ChildApp child = run_app(executable_path(exe_dir, current_binary), selected, args);
+				if (!child.valid()) {
 					run_error = "Cannot run '" + current_binary + "': build it first";
 					error_frames = 120;
+				} else {
+					running_child = std::move(child);
 				}
 				screen = Screen::PlayApps;
 				break;
@@ -310,17 +367,40 @@ int main(int, char **argv) {
             }
 
             if (control_down && (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER))) {
-                std::vector<std::string> args;
-                for (const Input &in : inputs) args.emplace_back(in.data());
-                if (!run_app(executable_path(exe_dir, current_binary), selected, args)) {
-                    run_error = "Cannot run '" + current_binary + "': build it first";
+                if (running_child.valid()) {
+                    // The previous app is still up; spawning again would open
+                    // duplicate windows.
+                    run_error = "'" + running_child.app + "' is already running";
+                    error_frames = 120;
+                } else {
+                    std::vector<std::string> args;
+                    for (const Input &in : inputs) args.emplace_back(in.data());
+                    ChildApp child = run_app(executable_path(exe_dir, current_binary), selected, args);
+                    if (!child.valid()) {
+                        run_error = "Cannot run '" + current_binary + "': build it first";
+                        error_frames = 120;
+                    } else {
+                        running_child = std::move(child);
+                    }
+                }
+            }
+
+            if (running_child.valid() && !running_child.poll()) {
+                // The app exited while we were watching: report failures
+                // (like the exit-2 argument errors from the CLI rework).
+                if (running_child.exit_code != 0) {
+                    run_error = "'" + running_child.app + "' exited with error (code " +
+                                std::to_string(running_child.exit_code) + ")";
                     error_frames = 120;
                 }
+                running_child = ChildApp{};
             }
 
             if (error_frames > 0) {
                 draw_hint(run_error.c_str());
                 --error_frames;
+            } else if (running_child.valid()) {
+                draw_hint("running...close the app window to return");
             } else {
                 draw_hint("Ctrl+Enter:Run      Ctrl+Backspace:Return");
             }
