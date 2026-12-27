@@ -130,7 +130,9 @@ struct AppDef : AppNameArgs {
 using FuncMap = std::map<std::string, AppDef>;
 
 inline void print_app_help(const std::string &name, const std::string &help) {
-  std::cout << "-a " << name << " " << help << std::endl;
+  // Usage goes to stderr: it is the answer to a mistake, not the app's
+  // output, and callers exit non-zero after printing it.
+  std::cerr << "-a " << name << " " << help << std::endl;
 }
 
 // Runs the app registered under `name`. Failures surface as
@@ -150,6 +152,14 @@ inline void callFunctionByName(const FuncMap &functionMap,
     }
     throw std::invalid_argument("unknown app '" + name +
                                 "'. Available apps: " + available);
+  }
+  if (it->second.arg_names.size() != args.size()) {
+    // A count mismatch used to print usage on stdout and exit 0.
+    print_app_help(name, it->second.help());
+    throw std::invalid_argument("app '" + name + "' expects " +
+                                std::to_string(it->second.arg_names.size()) +
+                                " argument(s), got " +
+                                std::to_string(args.size()));
   }
   it->second.func(args);
 }
