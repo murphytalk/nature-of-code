@@ -22,7 +22,9 @@ jobs:
             libgl1-mesa-dev libglu1-mesa-dev libasound2-dev
 
       - name: Configure
-        run: cmake --preset ${{ matrix.preset }}
+        # -Werror on top of the preset's -Wall -Wextra -Wshadow -Wconversion:
+        # the warning set must stay clean, not merely quiet.
+        run: cmake --preset ${{ matrix.preset }} -DCMAKE_CXX_FLAGS=-Werror
 
       - name: Build
         run: cmake --build --preset ${{ matrix.preset }}
