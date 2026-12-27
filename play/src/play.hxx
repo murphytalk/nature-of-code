@@ -23,9 +23,8 @@
 
 class sort {
     // Each player owns its sorted array in a worker thread and hands out
-    // mutex-guarded snapshots; see animated_sort.hxx (ported from
-    // sort-exam.cxx). Recreated on every run, so no state is shared between
-    // runs and the old race on items1/items2 is gone.
+    // mutex-guarded snapshots; see animated_sort.hxx. Recreated on every run,
+    // so no state is shared between runs.
     std::optional<AnimatedSort> std_sort;
     std::optional<AnimatedSort> bubble;
     AnimatedSort::Count max_total = 0;
@@ -38,8 +37,7 @@ class sort {
     int element_count = 0;
     // Replay pacing target: both algorithms share one comparisons-per-second
     // rate derived from the slower one, so bubble sort finishes in about this
-    // many seconds while std::sort (fewer comparisons) finishes earlier --
-    // same as sort-exam.cxx.
+    // many seconds while std::sort (fewer comparisons) finishes earlier.
     double replay_seconds;
     void start();
     void draw_sorting_bars(const raylib::Color& clr,
