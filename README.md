@@ -1,6 +1,6 @@
 ## What is this?
 
-Inspired by https://natureofcode.com/, Daniel Shiffman's book on coding
+Inspired by <https://natureofcode.com/>, Daniel Shiffman's book on coding
 simulations of natural systems.
 
 A collection of small sketches and playground apps, built with raylib and
@@ -72,3 +72,8 @@ cmake --build --preset dev --target noise_test
 cd build/dev && ctest
 ```
 
+Before building, check whether the session runs under WSL (`grep -qi microsoft /proc/version`). If so, do not use the Linux toolchain but run the following script to build:
+
+```sh
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./build-win.ps1 dev
+```
