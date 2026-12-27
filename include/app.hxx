@@ -122,8 +122,9 @@ struct AppDef : AppNameArgs {
 
 using FuncMap = std::map<std::string, AppDef>;
 
-#define print_app_help(name, help)                                             \
+inline void print_app_help(const std::string &name, const std::string &help) {
   std::cout << "-a " << name << " " << help << std::endl;
+}
 
 inline void callFunctionByName(const FuncMap &functionMap,
                                const std::string &name,
