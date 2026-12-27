@@ -10,10 +10,18 @@ set(app_defs
 )
 
 add_executable(menu ${the_SRC} ${app_defs})
-target_include_directories(menu SYSTEM PRIVATE
+target_include_directories(menu PRIVATE
     ${CMAKE_SOURCE_DIR}
     ${CMAKE_SOURCE_DIR}/include
+)
+target_include_directories(menu SYSTEM PRIVATE
     ${cli11_SOURCE_DIR}/include
     ${raylib-cpp_SOURCE_DIR}/include
+    # raygui_SOURCE_DIR is the fetch root; the header lives in src/.
+    # SYSTEM keeps raygui.h's warnings out of the menu build.
+    ${raygui_SOURCE_DIR}/src
 )
-target_link_libraries(menu PRIVATE raylib raygui)
+# raygui is header-only (INTERFACE target) and its interface include dir is
+# not SYSTEM, which would flood the menu build with raygui.h warnings; the
+# SYSTEM include path above replaces it.
+target_link_libraries(menu PRIVATE raylib)
