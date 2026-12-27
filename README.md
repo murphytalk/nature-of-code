@@ -64,5 +64,10 @@ TSan are mutually exclusive. TSan is intended for Linux GCC/Clang builds. On
 Windows, use a shell where the selected compiler (for example, MSVC) is
 available to Ninja.
 
-Tests are not registered with CTest yet.
+Unit tests (doctest, currently covering `include/noise.hxx`) run with:
+
+```sh
+cmake --build --preset dev --target noise_test
+cd build/dev && ctest
+```
 
