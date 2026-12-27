@@ -2,7 +2,7 @@ set(target play)
 
 add_src_libs_ (src the_SRC)
 add_executable(play ${the_SRC})
-target_include_directories(SYSTEM play PRIVATE
+target_include_directories(play SYSTEM PRIVATE
     ${CMAKE_SOURCE_DIR}/include
     ${cli11_SOURCE_DIR}/include
     ${raylib-cpp_SOURCE_DIR}/include
