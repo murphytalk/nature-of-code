@@ -290,7 +290,7 @@ int main(int, char **argv) {
 
             const bool control_down = IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL);
 
-            if (control_down && IsKeyDown(KEY_SPACE)) screen = Screen::Main;
+            if (control_down && IsKeyDown(KEY_BACKSPACE)) screen = Screen::Main;
 
             if (IsKeyPressed(KEY_TAB) && run_index > 0) {
                 focus = (focus + 1) % run_index;
@@ -322,7 +322,7 @@ int main(int, char **argv) {
                 draw_hint(run_error.c_str());
                 --error_frames;
             } else {
-                draw_hint("Ctrl+Enter:Run      Ctrl+Space:Return");
+                draw_hint("Ctrl+Enter:Run      Ctrl+Backspace:Return");
             }
         } break;
         }

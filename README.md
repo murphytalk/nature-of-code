@@ -65,7 +65,7 @@ Windows, use a shell where the selected compiler (for example, MSVC) is
 available to Ninja (the VS "x64 Native Tools Command Prompt", or
 `.build-win.sh` from WSL, which wraps vcvars64.bat).
 
-Unit tests (doctest, currently covering `include/noise.hxx`) run with:
+Unit tests (doctest) run with:
 
 ```sh
 cmake --build --preset dev --target noise_test
