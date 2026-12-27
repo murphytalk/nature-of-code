@@ -3,7 +3,10 @@
 #include <app.hxx>
 #include <raylib-cpp.hpp>
 
-namespace {
+// nc::detail, not an anonymous namespace: this is a header, and an
+// internal-linkage member type of an external-linkage class is an ODR
+// hazard across translation units (-Wsubobject-linkage).
+namespace nc::detail {
 	class mover {
 		raylib::Vector2 velocity;
 		raylib::Vector2 acceleration;
@@ -47,12 +50,12 @@ namespace {
 			check_edges(w,h);
 		}
 	};
-}
+} // namespace nc::detail
 
 class move_to_mouse {
 	static const int radius = 20;
 	static constexpr float dot_gap = 8.0f;
-	mover m;
+	nc::detail::mover m;
 public:
     move_to_mouse(int w, int h, float acc_scale, float max_speed) : m(w, h, acc_scale, max_speed) {
 		// Place a circle in the middle of the screen.
