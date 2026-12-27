@@ -33,7 +33,9 @@ const FuncMap &apps() {
             [](const std::vector<std::string>& args){
                 const int w = from_string<int>(args[0]);
                 const int h = from_string<int>(args[1]);
-                myraylib<move_to_mouse>(w,h,"Move to Mouse", w,h);
+                const float acc_scale = from_string<float>(args[2]);
+                const float max_speed = from_string<float>(args[3]);
+                myraylib<move_to_mouse>(w,h,"Move to Mouse", w,h,acc_scale,max_speed);
             }}},
     };
     return inst;

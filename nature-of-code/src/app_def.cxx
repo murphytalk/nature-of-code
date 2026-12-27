@@ -23,6 +23,8 @@ namespace nc {
 		"MoveToMouse",
 		{
 				Arg("screen width", "1024"), Arg("screen height", "768"),
+				Arg("accelerate scale", "0.2"),
+				Arg("max speed", "5.0")
 		}
 	};
 

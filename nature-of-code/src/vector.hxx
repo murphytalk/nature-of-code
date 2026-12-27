@@ -3,24 +3,78 @@
 #include <app.hxx>
 #include <raylib-cpp.hpp>
 
+namespace {
+	class mover {
+		raylib::Vector2 velocity;
+		raylib::Vector2 acceleration;
+		static const int radius = 20;
+		static constexpr float dot_gap = 8.0f;
+		float accelerate_scale;
+		float max_speed;
+
+		void check_edges(int w, int h){
+			if (pos.x > w - radius) {
+				pos.x = w - radius;
+			}
+			else if (pos.x < radius) {
+				pos.x = radius;
+			}
+
+			if (pos.y > h - radius) {
+				pos.y = h - radius;
+			}
+			else if (pos.y < radius) {
+				pos.y = radius;
+			}
+		}
+	public:
+		raylib::Vector2 pos;
+		mover(int w, int h, float acc_scale, float max_speed):pos(w / 2.0f, h / 2.0f), accelerate_scale(acc_scale), max_speed(max_speed) {
+			velocity = raylib::Vector2(0.0f, 0.0f);
+			acceleration = raylib::Vector2(-0.001f, 0.01f);
+		}
+
+		void update(int w, int h) {
+		    const raylib::Vector2 mouse = raylib::Mouse::GetPosition();
+		    const raylib::Vector2 dir = mouse - pos;
+			acceleration = dir.Normalize().Scale(accelerate_scale);
+			velocity += acceleration;
+			if (velocity.Length() > max_speed) {
+				velocity = velocity.Normalize().Scale(max_speed);
+			}
+			pos += velocity;
+			check_edges(w,h);
+		}
+	};
+}
+
 class move_to_mouse {
-    raylib::Vector2 pos;
-	const int radius = 20;
+	static const int radius = 20;
+	static constexpr float dot_gap = 8.0f;
+	mover m;
 public:
-    move_to_mouse(int w, int h) {
+    move_to_mouse(int w, int h, float acc_scale, float max_speed) : m(w, h, acc_scale, max_speed) {
 		// Place a circle in the middle of the screen.
-		// Black border, light gray fill.
+		// Black border, light gray fill (drawn in draw()).
+		HideCursor(); // the dotted crosshair stands in for the OS cursor
     }
-    ~move_to_mouse() {
-		// clean up any resources if needed
-    }
+    ~move_to_mouse() = default;
     move_to_mouse(const move_to_mouse&) = delete;
     move_to_mouse& operator=(const move_to_mouse&) = delete;
     void update(raylib::Window&, int w, int h) {
-		//capture mouse position as a Vector2
+		m.update(w, h);
     }
     void draw(raylib::Window&, int, int) {
+		ClearBackground(RAYWHITE);
 		// draw the circle at its current position
+		DrawCircle(m.pos.x, m.pos.y, radius, LIGHTGRAY);
+		DrawCircleLines(m.pos.x, m.pos.y, radius, BLACK);
+
 		// draw mouse as a dotted crosshair
+		const raylib::Vector2 mouse = raylib::Mouse::GetPosition();
+		for (float d = -radius; d <= radius; d += dot_gap) {
+			DrawRectangle(static_cast<int>(mouse.x + d), static_cast<int>(mouse.y), 2, 2, BLACK);
+			DrawRectangle(static_cast<int>(mouse.x), static_cast<int>(mouse.y + d), 2, 2, BLACK);
+		}
     }
 };
