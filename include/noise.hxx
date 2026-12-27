@@ -182,7 +182,7 @@ inline float fbm(const noise::PerlinNoise<Dimensions>& perlin, float x, float y,
 
 	for (int octave = 0; octave < octaves; ++octave) {
 		// The offset keeps the layers' grid points from lining up.
-		const float shift = 17.3f * octave;
+		const float shift = 17.3f * static_cast<float>(octave);
 		sum += amplitude * perlin.noise(x * frequency + shift,
 			y * frequency + shift);
 		total += amplitude;

@@ -31,8 +31,8 @@ class perlin_noise_walker {
     noise::PerlinNoise<1> noise_y;
     RenderTexture2D canvas;
 public:
-    perlin_noise_walker(int w, int h, int seed, int size, float speed)
-        : tx(0), ty(0), speed(speed), noise(seed), noise_y(seed + 1),
+    perlin_noise_walker(int w, int h, int seed, int size, float speed_in)
+        : tx(0), ty(0), speed(speed_in), noise(seed), noise_y(seed + 1),
           canvas(LoadRenderTexture(w, h)) {
 		radius = size / 2;
 
@@ -48,16 +48,18 @@ public:
     perlin_noise_walker(const perlin_noise_walker&) = delete;
     perlin_noise_walker& operator=(const perlin_noise_walker&) = delete;
     void update(raylib::Window&, int w, int h) {
-        x = noise::map(noise.noise(tx), 0, 1, 0, w);
-        y = noise::map(noise_y.noise(ty), 0, 1, 0, h);
+        x = static_cast<int>(noise::map(noise.noise(tx), 0.0f, 1.0f, 0.0f,
+                                        static_cast<float>(w)));
+        y = static_cast<int>(noise::map(noise_y.noise(ty), 0.0f, 1.0f, 0.0f,
+                                        static_cast<float>(h)));
 
 		tx += speed;
 		ty += speed;
     }
     void draw(raylib::Window&, int, int) {
         BeginTextureMode(canvas);
-        DrawCircle(x, y, radius, LIGHTGRAY);
-        DrawCircleLines(x, y, radius, BLACK);
+        DrawCircle(x, y, static_cast<float>(radius), LIGHTGRAY);
+        DrawCircleLines(x, y, static_cast<float>(radius), BLACK);
         EndTextureMode();
 
         // OpenGL render textures are vertically flipped.

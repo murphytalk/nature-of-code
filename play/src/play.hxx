@@ -47,6 +47,6 @@ class sort {
                               const std::vector<int>& items, int i);
 public:
     sort(int w, int h, int b, double seconds);
-    void update(raylib::Window &window, int screenWidth, int screenHeight);
+    void update(raylib::Window &window, int, int);
     void draw(raylib::Window &window, int screenWidth, int screenHeight);
 };

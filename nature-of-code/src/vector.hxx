@@ -17,23 +17,23 @@ namespace nc::detail {
 
 		void check_edges(int w, int h){
 			if (pos.x > w - radius) {
-				pos.x = w - radius;
+				pos.x = static_cast<float>(w - radius);
 			}
 			else if (pos.x < radius) {
-				pos.x = radius;
+				pos.x = static_cast<float>(radius);
 			}
 
 			if (pos.y > h - radius) {
-				pos.y = h - radius;
+				pos.y = static_cast<float>(h - radius);
 			}
 			else if (pos.y < radius) {
-				pos.y = radius;
+				pos.y = static_cast<float>(radius);
 			}
 		}
 	public:
 		raylib::Vector2 pos;
-		mover(int w, int h, float acc_scale, float max_speed)
-			: accelerate_scale(acc_scale), max_speed(max_speed), pos(w / 2.0f, h / 2.0f) {
+		mover(int w, int h, float acc_scale, float max_speed_in)
+			: accelerate_scale(acc_scale), max_speed(max_speed_in), pos(w / 2.0f, h / 2.0f) {
 			velocity = raylib::Vector2(0.0f, 0.0f);
 			acceleration = raylib::Vector2(-0.001f, 0.01f);
 		}
@@ -74,8 +74,10 @@ public:
     void draw(raylib::Window&, int, int) {
 		ClearBackground(RAYWHITE);
 		// draw the circle at its current position
-		DrawCircle(m.pos.x, m.pos.y, radius, LIGHTGRAY);
-		DrawCircleLines(m.pos.x, m.pos.y, radius, BLACK);
+		DrawCircle(static_cast<int>(m.pos.x), static_cast<int>(m.pos.y),
+                   static_cast<float>(radius), LIGHTGRAY);
+		DrawCircleLines(static_cast<int>(m.pos.x), static_cast<int>(m.pos.y),
+                        static_cast<float>(radius), BLACK);
 
 		// draw mouse as a dotted crosshair
 		const raylib::Vector2 mouse = raylib::Mouse::GetPosition();

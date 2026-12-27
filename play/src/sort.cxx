@@ -69,8 +69,11 @@ sort::sort(int w, int h, int b, double seconds)
   bar_width = (w - (n - 1) * space_between_bar) / n;
   bar_height_unit = (float)h / n;
 
-  rc1 = raylib::Rectangle(frame_margin, frame_margin, w, h);
-  rc2 = raylib::Rectangle(frame_margin, frame_margin + h + frame_margin, w, h);
+  rc1 = raylib::Rectangle(static_cast<float>(frame_margin), static_cast<float>(frame_margin),
+                          static_cast<float>(w), static_cast<float>(h));
+  rc2 = raylib::Rectangle(static_cast<float>(frame_margin),
+                          static_cast<float>(frame_margin + h + frame_margin),
+                          static_cast<float>(w), static_cast<float>(h));
 
   element_count = n;
 }
@@ -82,7 +85,7 @@ void sort::start() {
   bubble.reset();
 
   // One shared input; each player moves its own copy into its worker thread,
-  // which then owns it exclusively — the render thread never sees it.
+  // which then owns it exclusively -- the render thread never sees it.
   const auto data = make_random(element_count);
 
   bubble.emplace(data, [](auto &values, auto less) {
@@ -101,7 +104,7 @@ void sort::start() {
   started = true;
 }
 
-void sort::update(raylib::Window &window, int screenWidth, int screenHeight) {
+void sort::update(raylib::Window &window, int, int) {
   if (!started) {
     if (IsKeyPressed(KEY_SPACE))
       start();
@@ -134,7 +137,7 @@ void sort::update(raylib::Window &window, int screenWidth, int screenHeight) {
   }
 }
 
-void sort::draw(raylib::Window &window, int screenWidth, int screenHeight) {
+void sort::draw(raylib::Window &, int screenWidth, int screenHeight) {
   ClearBackground(RAYWHITE);
   if (!started) {
     raylib::Color foreground(0, 68, 130);
@@ -143,10 +146,11 @@ void sort::draw(raylib::Window &window, int screenWidth, int screenHeight) {
     const auto textWidth = MeasureText(txt, font_size);
     float posX = (screenWidth - textWidth) / 2.0f;
     float posY = (screenHeight - font_size) / 2.0f;
-    foreground.DrawText(txt, posX, posY, font_size);
+    foreground.DrawText(txt, static_cast<int>(posX), static_cast<int>(posY),
+                        font_size);
   } else {
     // Copy snapshots out under the players' mutexes, then draw from the
-    // copies — no lock is ever held while drawing.
+    // copies -- no lock is ever held while drawing.
     const auto std_frame = std_sort->snapshot();
     const auto bubble_frame = bubble->snapshot();
 
@@ -157,7 +161,7 @@ void sort::draw(raylib::Window &window, int screenWidth, int screenHeight) {
       constexpr int font_size = 20;
       const auto textWidth = MeasureText(txt, font_size);
       const float posX = (screenWidth - textWidth) / 2.0f;
-      raylib::Color(RED).DrawText(txt, posX, 10, font_size);
+      raylib::Color(RED).DrawText(txt, static_cast<int>(posX), 10, font_size);
     }
   }
 }
@@ -166,12 +170,13 @@ void sort::draw_sorting_bars(const raylib::Color &clr,
                              const AnimatedSort::Snapshot &std_frame,
                              const AnimatedSort::Snapshot &bubble_frame) {
   // Panel titles and comparison counters, drawn once per panel.
-  clr.DrawText("std::sort", frame_margin, rc1.y + frame_margin, 10);
+  const int title_x = frame_margin;
+  clr.DrawText("std::sort", title_x, static_cast<int>(rc1.y) + title_x, 10);
   clr.DrawText(comparison_text(std_frame, std_sort->comparison_count()),
-               frame_margin, rc1.y + frame_margin + 12, 10);
-  clr.DrawText("bubble sort", frame_margin, rc2.y + frame_margin, 10);
+               title_x, static_cast<int>(rc1.y) + title_x + 12, 10);
+  clr.DrawText("bubble sort", title_x, static_cast<int>(rc2.y) + title_x, 10);
   clr.DrawText(comparison_text(bubble_frame, bubble->comparison_count()),
-               frame_margin, rc2.y + frame_margin + 12, 10);
+               title_x, static_cast<int>(rc2.y) + title_x + 12, 10);
 
   for (int i = 0; i < (int)std_frame.values.size(); ++i) {
     draw_one_sorting_bar(clr, rc1, std_frame.values, i);
@@ -181,7 +186,8 @@ void sort::draw_sorting_bars(const raylib::Color &clr,
 
 void sort::draw_one_sorting_bar(const raylib::Color &clr, raylib::Rectangle &rc,
                                 const std::vector<int> &items, int i) {
-  int barHeight = items[i] * bar_height_unit;
-  clr.DrawRectangle(i * (bar_width + 1), rc.y + rc.height - barHeight,
+  const int barHeight = static_cast<int>(items[i] * bar_height_unit);
+  clr.DrawRectangle(i * (bar_width + 1),
+                    static_cast<int>(rc.y + rc.height) - barHeight,
                     bar_width, barHeight);
 }
