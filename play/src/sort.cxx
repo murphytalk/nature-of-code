@@ -62,7 +62,10 @@ sort::sort(int w, int h, int b, double seconds)
   // arrange 2 sorting areas vertically
   w -= 2 * frame_margin;
   h = (h - frame_margin) / 2;
-  const int n = (w + space_between_bar) / (b + space_between_bar);
+  // A tiny window or a zero/negative bar width (straight from the CLI or the
+  // menu text boxes) would make b+1 or n zero and divide by zero; clamp both.
+  const int bar_w = std::max(b, 1);
+  const int n = std::max(1, (w + space_between_bar) / (bar_w + space_between_bar));
   bar_width = (w - (n - 1) * space_between_bar) / n;
   bar_height_unit = (float)h / n;
 
