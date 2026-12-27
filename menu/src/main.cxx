@@ -22,7 +22,7 @@
 #define NOUSER
 #include <windows.h>
 #else
-#include <sys/wait.h>
+#include <csignal>
 #include <unistd.h>
 #endif
 
@@ -113,7 +113,15 @@ std::filesystem::path executable_path(const std::filesystem::path &dir, const st
 #endif
 }
 
+// Fire-and-forget spawn: the app opens its own window, so the menu does not
+// need to wait for it -- waiting froze the menu's message loop for the whole
+// run (Windows showed "not responding"). Returns false when the binary is
+// missing or the spawn itself fails, so callers can show a hint instead of
+// failing silently.
 bool run_app(const std::filesystem::path &exe, const std::string &app, const std::vector<std::string> &args) {
+    if (!std::filesystem::exists(exe)) {
+        return false;
+    }
 #ifdef _WIN32
     const std::string application = exe.string();
     std::string cmdline = quote_windows_argument(application) + " " +
@@ -128,12 +136,10 @@ bool run_app(const std::filesystem::path &exe, const std::string &app, const std
                         0, nullptr, nullptr, &si, &pi)) {
         return false;
     }
-    WaitForSingleObject(pi.hProcess, INFINITE);
-    DWORD exit_code = 0;
-    GetExitCodeProcess(pi.hProcess, &exit_code);
+    // The child outlives us if the menu quits first; no handle retention.
     CloseHandle(pi.hThread);
     CloseHandle(pi.hProcess);
-    return exit_code == 0;
+    return true;
 #else
     std::vector<std::string> storage{exe.string(), "-a", app};
     storage.insert(storage.end(), args.begin(), args.end());
@@ -142,16 +148,16 @@ bool run_app(const std::filesystem::path &exe, const std::string &app, const std
     for (std::string &s : storage) argv.push_back(s.data());
     argv.push_back(nullptr);
 
+    // SIG_IGN for SIGCHLD auto-reaps, so no zombie accumulates per launch.
+    std::signal(SIGCHLD, SIG_IGN);
+
     const pid_t pid = fork();
     if (pid < 0) return false;
     if (pid == 0) {
         execv(argv[0], argv.data());
         _exit(127);
     }
-
-    int status = 0;
-    waitpid(pid, &status, 0);
-    return WIFEXITED(status) && WEXITSTATUS(status) == 0;
+    return true;
 #endif
 }
 
@@ -204,6 +210,9 @@ int main(int, char **argv) {
     int focus = 0;
     // PlayApps pagination: buttons are numbered 1-9/0 per page
     int apps_page = 0;
+    // Shown for ~2s as the red hint when a launch fails (e.g. binary missing)
+    std::string run_error;
+    int error_frames = 0;
     bool quit = false;
 
     while (!WindowShouldClose()) {
@@ -286,7 +295,10 @@ int main(int, char **argv) {
 
 			if (run_index == 0) {
 				std::vector<std::string> args;
-			    run_app(executable_path(exe_dir, current_binary), selected, args);
+				if (!run_app(executable_path(exe_dir, current_binary), selected, args)) {
+					run_error = "Cannot run '" + current_binary + "': build it first";
+					error_frames = 120;
+				}
 				screen = Screen::PlayApps;
 				break;
 			}
@@ -315,10 +327,18 @@ int main(int, char **argv) {
             if (control_down && (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER))) {
                 std::vector<std::string> args;
                 for (const Input &in : inputs) args.emplace_back(in.data());
-                run_app(executable_path(exe_dir, current_binary), selected, args);
+                if (!run_app(executable_path(exe_dir, current_binary), selected, args)) {
+                    run_error = "Cannot run '" + current_binary + "': build it first";
+                    error_frames = 120;
+                }
             }
 
-            draw_hint("Ctrl+Enter:Run      Ctrl+Space:Return");
+            if (error_frames > 0) {
+                draw_hint(run_error.c_str());
+                --error_frames;
+            } else {
+                draw_hint("Ctrl+Enter:Run      Ctrl+Space:Return");
+            }
         } break;
         }
 
