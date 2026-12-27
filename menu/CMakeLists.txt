@@ -10,7 +10,7 @@ set(app_defs
 )
 
 add_executable(menu ${the_SRC} ${app_defs})
-target_include_directories(menu PRIVATE
+target_include_directories(SYSTEM menu PRIVATE
     ${CMAKE_SOURCE_DIR}
     ${CMAKE_SOURCE_DIR}/include
     ${cli11_SOURCE_DIR}/include
