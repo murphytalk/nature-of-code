@@ -11,7 +11,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
-#include <typeinfo>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -69,15 +69,27 @@ inline void myraylib(int width, int height, const char *title,
   myraylib<App>(width, height, title, 60, 0u, std::forward<Args>(args)...);
 }
  
+// Readable type name for error messages; typeid().name() is mangled ("i").
+template <typename T> const char *type_label() {
+  if constexpr (std::is_integral_v<T>) {
+    return std::is_signed_v<T> ? "integer" : "unsigned integer";
+  } else if constexpr (std::is_floating_point_v<T>) {
+    return "number";
+  } else {
+    return "value";
+  }
+}
+
 template <typename T> T from_string(const std::string &str) {
   std::istringstream iss(str);
   // value{}: an empty string (e.g. a cleared text box) must not yield an
-  // uninitialized read; the stream check turns a failed parse into an error
-  // instead of silently returning whatever the extraction left behind.
+  // uninitialized read; the stream checks turn a failed parse -- or input
+  // with trailing junk such as "12abc" -- into an error instead of silently
+  // returning whatever the extraction left behind.
   T value{};
-  if (!(iss >> value)) {
+  if (!(iss >> value) || !(iss >> std::ws).eof()) {
     throw std::invalid_argument("cannot parse '" + str + "' as " +
-                                typeid(T).name());
+                                type_label<T>());
   }
   return value;
 }
