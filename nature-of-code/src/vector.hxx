@@ -29,7 +29,8 @@ namespace {
 		}
 	public:
 		raylib::Vector2 pos;
-		mover(int w, int h, float acc_scale, float max_speed):pos(w / 2.0f, h / 2.0f), accelerate_scale(acc_scale), max_speed(max_speed) {
+		mover(int w, int h, float acc_scale, float max_speed)
+			: accelerate_scale(acc_scale), max_speed(max_speed), pos(w / 2.0f, h / 2.0f) {
 			velocity = raylib::Vector2(0.0f, 0.0f);
 			acceleration = raylib::Vector2(-0.001f, 0.01f);
 		}

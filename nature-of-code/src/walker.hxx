@@ -32,7 +32,8 @@ class perlin_noise_walker {
     RenderTexture2D canvas;
 public:
     perlin_noise_walker(int w, int h, int seed, int size, float speed)
-        : tx(0), ty(0), noise(seed), noise_y(seed + 1), canvas(LoadRenderTexture(w, h)), speed(speed) {
+        : tx(0), ty(0), speed(speed), noise(seed), noise_y(seed + 1),
+          canvas(LoadRenderTexture(w, h)) {
 		radius = size / 2;
 
         // Clear once into an offscreen render texture so the trail persists
