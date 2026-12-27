@@ -19,9 +19,16 @@ namespace nc {
 				Arg("scale", "0.01")
 		}
 	};
+	AppNameArgs move_to_mouse_def = {
+		"MoveToMouse",
+		{
+				Arg("screen width", "1024"), Arg("screen height", "768"),
+		}
+	};
 
 	std::vector<AppNameArgs> nc_apps{
 		walker_def,
-		cloud_def
+		cloud_def,
+		move_to_mouse_def
 	};
 } // namespace nc

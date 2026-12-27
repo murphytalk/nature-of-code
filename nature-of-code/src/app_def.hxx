@@ -8,7 +8,7 @@
 namespace nc {
 
 	// metadata only (no entry point), mirroring play/src/app_def.hxx
-	extern AppNameArgs walker_def, cloud_def;
+	extern AppNameArgs walker_def, cloud_def, move_to_mouse_def;
 	extern std::vector<AppNameArgs> nc_apps;
 
 } // namespace nc

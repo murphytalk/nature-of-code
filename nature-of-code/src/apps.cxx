@@ -2,6 +2,7 @@
 #include "apps.hxx"
 #include "walker.hxx"
 #include "cloud.hxx"
+#include "vector.hxx"
 
 // Meyer's singleton (see apps.hxx for the full rationale): a function-local
 // static is constructed on first use -- from main(), after every TU's
@@ -27,6 +28,12 @@ const FuncMap &apps() {
                 const int seed= from_string<int>(args[2]);
                 const float scale = from_string<float>(args[3]);
                 myraylib<perlin_noise_cloud>(w,h,"Perlin Noise Cloud", w,h,seed,scale);
+            }}},
+        {move_to_mouse_def.name, AppDef{move_to_mouse_def,
+            [](const std::vector<std::string>& args){
+                const int w = from_string<int>(args[0]);
+                const int h = from_string<int>(args[1]);
+                myraylib<move_to_mouse>(w,h,"Move to Mouse", w,h);
             }}},
     };
     return inst;
