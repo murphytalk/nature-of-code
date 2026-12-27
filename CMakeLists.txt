@@ -68,6 +68,11 @@ FetchContent_Declare(raygui
 )
 FetchContent_MakeAvailable(raygui)
 
+FetchContent_Declare(doctest
+    URL https://github.com/doctest/doctest/archive/refs/tags/v2.4.12.tar.gz
+)
+FetchContent_MakeAvailable(doctest)
+
 include(CMake/internal_utils.cmake)
 
 if(ENABLE_WARNINGS)
@@ -81,6 +86,8 @@ endif()
 add_subdirectory(play)
 add_subdirectory(nature-of-code)
 add_subdirectory(menu)
+enable_testing()
+add_subdirectory(tests)
 
 # Keep compile_commands.json at the source root so clangd (Neovim) finds it.
 # Re-created on every configure, so the symlink follows the active preset

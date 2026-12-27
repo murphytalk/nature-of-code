@@ -6,7 +6,6 @@
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <limits>
 #include <numeric>
 #include <random>
@@ -208,19 +207,3 @@ inline float fbm(noise::PerlinNoise<Dimensions>& perlin, float x, float y) {
 }
 
 } // namespace noise
-
-#ifdef TEST_MAIN
-int main() {
-    PerlinNoise<2> noise2D(42);
-    PerlinNoise<3> noise3D(42);
-
-    std::cout << "2D sample: " << noise2D.noise(1.2f, 3.4f) << '\n';
-    std::cout << "3D sample: " << noise3D.noise(1.2f, 3.4f, 5.6f) << '\n';
-    std::cout << "2D array sample: "
-        << noise2D.noise(std::array<float, 2>{1.2f, 3.4f}) << '\n';
-    std::cout << "Huge input: " << noise2D.noise(1e20f, 0.5f) << '\n';
-    std::cout << "Infinite input: "
-        << noise2D.noise(std::numeric_limits<float>::infinity(), 0.5f)
-        << '\n';
-}
-#endif
