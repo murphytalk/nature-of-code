@@ -9,7 +9,9 @@
 #include <memory>
 #include <raylib.h>
 #include <sstream>
+#include <stdexcept>
 #include <string>
+#include <typeinfo>
 #include <utility>
 #include <vector>
 
@@ -74,8 +76,14 @@ inline void myraylib(int width, int height, const char *title,
  
 template <typename T> T from_string(const std::string &str) {
   std::istringstream iss(str);
-  T value;
-  iss >> value;
+  // value{}: an empty string (e.g. a cleared text box) must not yield an
+  // uninitialized read; the stream check turns a failed parse into an error
+  // instead of silently returning whatever the extraction left behind.
+  T value{};
+  if (!(iss >> value)) {
+    throw std::invalid_argument("cannot parse '" + str + "' as " +
+                                typeid(T).name());
+  }
   return value;
 }
 
