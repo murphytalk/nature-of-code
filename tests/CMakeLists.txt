@@ -13,5 +13,13 @@ target_include_directories(app_test SYSTEM PRIVATE
 )
 target_link_libraries(app_test PRIVATE doctest::doctest)
 
+# Threaded AnimatedSort test: no raylib, so it links only its own headers.
+# It doubles as the TSan CI subject -- the worker thread and its snapshots
+# get checked for races.
+add_executable(animated_sort_test animated_sort_test.cxx)
+target_include_directories(animated_sort_test PRIVATE ${CMAKE_SOURCE_DIR}/play/src)
+target_link_libraries(animated_sort_test PRIVATE doctest::doctest)
+
 add_test(NAME noise_test COMMAND noise_test)
 add_test(NAME app_test COMMAND app_test)
+add_test(NAME animated_sort_test COMMAND animated_sort_test)
