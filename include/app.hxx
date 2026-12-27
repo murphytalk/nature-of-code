@@ -133,24 +133,25 @@ inline void print_app_help(const std::string &name, const std::string &help) {
   std::cout << "-a " << name << " " << help << std::endl;
 }
 
+// Runs the app registered under `name`. Failures surface as
+// std::invalid_argument so callers (main, tests) decide how to report and
+// exit; the app functions themselves throw the same type when an argument
+// does not parse (from_string).
 inline void callFunctionByName(const FuncMap &functionMap,
                                const std::string &name,
                                const std::vector<std::string> &args) {
   const auto it = functionMap.find(name);
   if (it == functionMap.end()) {
-    // An unknown name used to fall through silently; say what went wrong.
-    std::cerr << "Unknown app '" << name << "'. Available apps:";
+    std::string available;
     for (const auto &a : functionMap) {
-      std::cerr << ' ' << a.first;
+      if (!available.empty())
+        available += ' ';
+      available += a.first;
     }
-    std::cerr << '\n';
-    exit(1);
+    throw std::invalid_argument("unknown app '" + name +
+                                "'. Available apps: " + available);
   }
-  if (it->second.arg_names.size() != args.size()) {
-    print_app_help(name, it->second.help());
-  } else {
-    it->second.func(args);
-  }
+  it->second.func(args);
 }
 
 inline const std::pair<std::string, std::vector<std::string>>
