@@ -128,13 +128,20 @@ using FuncMap = std::map<std::string, AppDef>;
 inline void callFunctionByName(const FuncMap &functionMap,
                                const std::string &name,
                                const std::vector<std::string> &args) {
-  auto it = functionMap.find(name);
-  if (it != functionMap.end()) {
-    if (it->second.arg_names.size() != args.size()) {
-      print_app_help(name, it->second.help());
-    } else {
-      it->second.func(args);
+  const auto it = functionMap.find(name);
+  if (it == functionMap.end()) {
+    // An unknown name used to fall through silently; say what went wrong.
+    std::cerr << "Unknown app '" << name << "'. Available apps:";
+    for (const auto &a : functionMap) {
+      std::cerr << ' ' << a.first;
     }
+    std::cerr << '\n';
+    exit(1);
+  }
+  if (it->second.arg_names.size() != args.size()) {
+    print_app_help(name, it->second.help());
+  } else {
+    it->second.func(args);
   }
 }
 
