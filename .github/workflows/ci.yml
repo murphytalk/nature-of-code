@@ -6,11 +6,14 @@ on:
   pull_request:
 
 jobs:
-  build:
+  linux:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        preset: [dev, asan]
+        # tsan: the AnimatedSort test is the race subject; tsan.supp only
+        # filters GPU-driver noise, which headless tests never touch.
+        preset: [dev, asan, tsan]
     steps:
       - uses: actions/checkout@v4
 
@@ -31,3 +34,20 @@ jobs:
 
       - name: Test
         run: ctest --test-dir build/${{ matrix.preset }} --output-on-failure
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Ninja comes with the runner's VS installation; cmake --preset picks
+      # the generator from CMakePresets.json. /W4 warnings are clean; add
+      # /WX so they stay that way.
+      - name: Configure
+        run: cmake --preset dev "-DCMAKE_CXX_FLAGS=/WX"
+
+      - name: Build
+        run: cmake --build --preset dev
+
+      - name: Test
+        run: ctest --test-dir build/dev --output-on-failure
