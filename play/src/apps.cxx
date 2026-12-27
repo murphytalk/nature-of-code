@@ -2,7 +2,7 @@
 #include "apps.hxx"
 #include "play.hxx"
 
-// Meyer's singleton: see nature-of-code/src/apps.hxx for the full rationale.
+// Meyer's singleton: see nature-of-code/src/apps.hxx for the invariant.
 namespace play {
 
 const FuncMap &apps() {

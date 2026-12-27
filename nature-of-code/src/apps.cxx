@@ -4,10 +4,7 @@
 #include "cloud.hxx"
 #include "vector.hxx"
 
-// Meyer's singleton (see apps.hxx for the full rationale): a function-local
-// static is constructed on first use -- from main(), after every TU's
-// dynamic initializers have run -- so `walker_def` from app_def.cxx is
-// guaranteed to be fully constructed before this map copies it.
+// Meyer's singleton: see apps.hxx for the invariant this upholds.
 namespace nc {
 
 const FuncMap &apps() {

@@ -39,14 +39,10 @@ public:
         std::iota(permutation_.begin(), permutation_.begin() + 256,
             std::uint8_t{ 0 });
 
-        // Issue: seeds now reproduce across standard libraries.
-        // Problem: std::mt19937 has a fully specified output sequence, but the way
-        //   std::shuffle consumes it is implementation-defined, so one seed could
-        //   give different tables on different toolchains.
-        // Fix: an explicit Fisher-Yates shuffle that uses only the raw generator
-        //   output.
-        // Note: `% (i + 1)` has a very small modulo bias (range <= 256 against
-        //   2^32 generator values), which is negligible for noise.
+        // Explicit Fisher-Yates on raw generator output: std::shuffle consumes
+        // mt19937 in an implementation-defined way, so one seed would not give
+        // the same table on every toolchain. The `% (i + 1)` modulo bias
+        // (range <= 256 vs 2^32) is negligible for noise.
         std::mt19937 generator(seed);
         for (std::size_t i = 255; i > 0; --i)
             std::swap(permutation_[i], permutation_[generator() % (i + 1)]);
@@ -62,23 +58,18 @@ public:
         std::array<float, Dimensions> weights{};
 
         for (std::size_t d = 0; d < Dimensions; ++d) {
-            // Issue (part 1): reject non-finite input in all builds.
-            // Problem: the old assert() vanished under -DNDEBUG, and NaN or infinity
-            //   then reached a float-to-integer cast, which is undefined behavior.
-            // Fix: return the midpoint 0.5, which keeps the [0, 1] guarantee.
-            //   Validate at the call site if bad input must be detected.
-            // Note: flags such as -ffast-math let the compiler assume this check
-            //   never fires. Do not build with them if input may be non-finite.
+            // Midpoint for non-finite input: NaN/inf must not reach the
+            // float-to-int cast below (UB), and 0.5 keeps the [0, 1] guarantee.
+            // Validate at the call site if bad input must be detected. Note:
+            // -ffast-math assumes this check never fires; do not build with it.
             if (!std::isfinite(point[d]))
                 return 0.5f;
 
             const float floored = std::floor(point[d]);
 
-            // Issue (part 2): accept any finite coordinate.
-            // Problem: casting `floored` to std::int64_t is also undefined when the
-            //   value is finite but out of range (for example 1e20f).
-            // Fix: reduce to [0, 255] while still in floating point, then cast.
-            //   Negative values wrap correctly: -1 becomes 255.
+            // Reduce to [0, 255] in floating point before the cast: casting an
+            // out-of-range finite value (e.g. 1e20f) to int is UB. Negatives
+            // wrap correctly: -1 becomes 255.
             const float wrapped = floored - 256.0f * std::floor(floored / 256.0f);
             cell[d] = static_cast<int>(wrapped);
 
@@ -128,18 +119,12 @@ private:
         const std::array<float, Dimensions>& fraction,
         const std::array<float, Dimensions>& weights) const {
         if constexpr (Dim == Dimensions) {
-            // Issue: reduced grid artifacts.
-            // Problem: each gradient had a single non-zero component (+-x, +-y,
-            //   ...). In 2D that is only four directions, and some cells were
-            //   constant along one axis, which can show as streaks.
-            // Fix: gradients combine several axes, each component being +1 or -1.
-            //     1D, 2D: every axis is used (2D gives the four diagonals).
-            //     3D-8D:  one axis, chosen by the hash, is left out (3D gives the
-            //             12 cube-edge directions of Ken Perlin's improved noise).
-            //   The signs come from a second table lookup, so that all 8 sign bits
-            //   are available and are not tied directly to the skipped-axis choice.
-            // Cost: up to D additions per corner instead of one subtraction, plus
-            //   one lookup. Benchmark if this is on a hot path.
+            // Multi-axis gradients (every component +-1) instead of the
+            // single-axis +-x/+-y/... kind: in 2D the latter's four directions
+            // made some cells constant along one axis and showed as streaks.
+            // 1D-2D use every axis; 3D+ leave one axis out (chosen by the hash),
+            // giving Ken Perlin's 12 cube-edge directions. Signs come from a
+            // second table lookup so all 8 sign bits stay available.
             const unsigned signs = permutation_[static_cast<std::size_t>(hash)];
             const std::size_t skip =
                 Dimensions > 2 ? static_cast<std::size_t>(hash) % Dimensions

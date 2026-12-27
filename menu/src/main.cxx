@@ -166,26 +166,11 @@ bool run_app(const std::filesystem::path &exe, const std::string &app, const std
 // Registry: binary -> the apps it provides. An app registers here when its
 // app_def.cxx is linked into the menu target (see menu/CMakeLists.txt).
 //
-// Why a function-local static instead of a namespace-scope global:
-// dynamic initialization order across translation units is unspecified
-// (C++ standard, [basic.start.dynamic]). This TU's initializers run before
-// play/src/app_def.cxx and nature-of-code/src/app_def.cxx construct
-// play::sort_def/nc::walker_def, so a namespace-scope `apps` map used to copy those
-// objects while they were still zero-filled .bss memory -- copying a
-// std::string whose internal pointer was 0x0 and crashing with SIGSEGV
-// before main() even started (confirmed with gdb: the fault was inside
-// __static_initialization_and_destruction_0, at menu/src/main.cxx:259).
-//
-// A function-local static is instead initialized on first control flow
-// through the function, which can only happen from main(), after every
-// TU's globals are up. First use is also thread-safe (C++11 "magic
-// statics"). This is the classic remedy for the static initialization
-// order fiasco, known as the Meyer's singleton (Scott Meyers, Effective
-// C++ Item 4); the C++ FAQ prescribes exactly this pattern, see the
-// "Static initialization order fiasco" entry at isocpp.org/wiki/faq.
-//
-// Callers get a const reference, so the registry is built exactly once
-// and never copied.
+// A function-local static (a Meyer's singleton) instead of a namespace-scope
+// global: dynamic initialization order across TUs is unspecified, and this
+// map copies play::sort_def / nc::walker_def from other TUs' app_def.cxx.
+// First use from main() guarantees those are fully constructed. Invariant:
+// never call this before main().
 static const std::map<std::string, std::vector<AppNameArgs>> &apps() {
     static const std::map<std::string, std::vector<AppNameArgs>> inst = {
         {"play", play::play_apps},
