@@ -62,10 +62,13 @@ cmake --build --preset dev
 ```
 
 Replace `dev` with `asan` or `tsan` to use another build mode. ASan/UBSan and
-TSan are mutually exclusive. TSan is intended for Linux GCC/Clang builds. On
-Windows, use a shell where the selected compiler (for example, MSVC) is
-available to Ninja (the VS "x64 Native Tools Command Prompt", or
-`.build-win.sh` from WSL, which wraps vcvars64.bat).
+TSan are mutually exclusive. TSan is intended for Linux GCC/Clang builds. 
+
+If the session runs under WSL (`grep -qi microsoft /proc/version`), do not use the Linux toolchain but run the following script to build:
+
+```sh
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./build-win.ps1 dev
+```
 
 Unit tests (doctest) run with:
 
@@ -74,8 +77,5 @@ cmake --build --preset dev --target noise_test
 cd build/dev && ctest
 ```
 
-Before building, check whether the session runs under WSL (`grep -qi microsoft /proc/version`). If so, do not use the Linux toolchain but run the following script to build:
 
-```sh
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./build-win.ps1 dev
-```
+
