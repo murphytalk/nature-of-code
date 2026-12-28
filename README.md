@@ -1,3 +1,5 @@
+[![CI](https://github.com/murphytalk/nature-of-code/actions/workflows/ci.yml/badge.svg)](https://github.com/murphytalk/nature-of-code/actions/workflows/ci.yml)
+
 ## What is this?
 
 Inspired by <https://natureofcode.com/>, Daniel Shiffman's book on coding
