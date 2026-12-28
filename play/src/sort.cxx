@@ -2,7 +2,7 @@
 
 #include <algorithm>
 #include <chrono>
-#include <iterator> // for std::iterator_traits
+#include <iterator> // for std::iter_swap
 #include <random>
 #include <string>
 #include <vector>
@@ -17,7 +17,6 @@ int random_v(int min, int max) {
 
 template <class RandomIt, class Compare>
 void bubble_sort(RandomIt first, RandomIt last, Compare comp) {
-  using ValueType = typename std::iterator_traits<RandomIt>::value_type;
   bool swapped = true;
   while (swapped) {
     swapped = false;
@@ -67,7 +66,7 @@ sort::sort(int w, int h, int b, double seconds)
   const int bar_w = std::max(b, 1);
   const int n = std::max(1, (w + space_between_bar) / (bar_w + space_between_bar));
   bar_width = (w - (n - 1) * space_between_bar) / n;
-  bar_height_unit = (float)h / n;
+  bar_height_unit = static_cast<float>(h) / static_cast<float>(n);
 
   rc1 = raylib::Rectangle(static_cast<float>(frame_margin), static_cast<float>(frame_margin),
                           static_cast<float>(w), static_cast<float>(h));
@@ -144,8 +143,8 @@ void sort::draw(raylib::Window &, int screenWidth, int screenHeight) {
     constexpr char txt[] = "Press space to run";
     constexpr int font_size = 50;
     const auto textWidth = MeasureText(txt, font_size);
-    float posX = (screenWidth - textWidth) / 2.0f;
-    float posY = (screenHeight - font_size) / 2.0f;
+    float posX = static_cast<float>(screenWidth - textWidth) / 2.0f;
+    float posY = static_cast<float>(screenHeight - font_size) / 2.0f;
     foreground.DrawText(txt, static_cast<int>(posX), static_cast<int>(posY),
                         font_size);
   } else {
@@ -160,7 +159,7 @@ void sort::draw(raylib::Window &, int screenWidth, int screenHeight) {
       constexpr char txt[] = "Press q to quit";
       constexpr int font_size = 20;
       const auto textWidth = MeasureText(txt, font_size);
-      const float posX = (screenWidth - textWidth) / 2.0f;
+      const float posX = static_cast<float>(screenWidth - textWidth) / 2.0f;
       raylib::Color(RED).DrawText(txt, static_cast<int>(posX), 10, font_size);
     }
   }
@@ -186,7 +185,8 @@ void sort::draw_sorting_bars(const raylib::Color &clr,
 
 void sort::draw_one_sorting_bar(const raylib::Color &clr, raylib::Rectangle &rc,
                                 const std::vector<int> &items, int i) {
-  const int barHeight = static_cast<int>(items[i] * bar_height_unit);
+  const int barHeight =
+      static_cast<int>(static_cast<float>(items[i]) * bar_height_unit);
   clr.DrawRectangle(i * (bar_width + 1),
                     static_cast<int>(rc.y + rc.height) - barHeight,
                     bar_width, barHeight);

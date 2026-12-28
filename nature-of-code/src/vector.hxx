@@ -16,14 +16,14 @@ namespace nc::detail {
 		float max_speed;
 
 		void check_edges(int w, int h){
-			if (pos.x > w - radius) {
+			if (pos.x > static_cast<float>(w - radius)) {
 				pos.x = static_cast<float>(w - radius);
 			}
 			else if (pos.x < radius) {
 				pos.x = static_cast<float>(radius);
 			}
 
-			if (pos.y > h - radius) {
+			if (pos.y > static_cast<float>(h - radius)) {
 				pos.y = static_cast<float>(h - radius);
 			}
 			else if (pos.y < radius) {
@@ -33,7 +33,8 @@ namespace nc::detail {
 	public:
 		raylib::Vector2 pos;
 		mover(int w, int h, float acc_scale, float max_speed_in)
-			: accelerate_scale(acc_scale), max_speed(max_speed_in), pos(w / 2.0f, h / 2.0f) {
+			: accelerate_scale(acc_scale), max_speed(max_speed_in),
+			  pos(static_cast<float>(w) / 2.0f, static_cast<float>(h) / 2.0f) {
 			velocity = raylib::Vector2(0.0f, 0.0f);
 			acceleration = raylib::Vector2(-0.001f, 0.01f);
 		}

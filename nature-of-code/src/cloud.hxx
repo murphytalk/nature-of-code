@@ -59,10 +59,10 @@ public:
 		const int end_row = std::min(next_row + rows_per_frame, height);
 		auto* pixels = static_cast<Color*>(image.data);
 		for (int y = next_row; y < end_row; ++y) {
-			const float ny = y * scale;
+			const float ny = static_cast<float>(y) * scale;
 			Color* row = pixels + y * width;
 			for (int x = 0; x < width; ++x) {
-				const float n = noise::fbm(noise2D, x * scale, ny); // 0..1
+				const float n = noise::fbm(noise2D, static_cast<float>(x) * scale, ny); // 0..1
 				const auto level = to_byte(noise::map(n, 0.0f, 1.0f, 255.0f, 0.0f));
 				row[x] = Color{ level, level, level, 255 };
 			}

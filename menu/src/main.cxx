@@ -296,8 +296,8 @@ int main(int, char **argv) {
             constexpr float hint_top = 424.0f;
             constexpr float gap = 10.0f;
             float h = 40.0f;
-            if (page_count * (h + gap) - gap > hint_top - top) {
-                h = (hint_top - top + gap) / page_count - gap;
+            if (static_cast<float>(page_count) * (h + gap) - gap > hint_top - top) {
+                h = (hint_top - top + gap) / static_cast<float>(page_count) - gap;
             }
 
             const int pick = number_key_pressed();

@@ -18,7 +18,7 @@ TEST_CASE("noise stays in [0, 1]") {
     noise::PerlinNoise<2> n2(42);
     noise::PerlinNoise<3> n3(42);
     for (int i = 0; i < kSamples; ++i) {
-        const float x = i * 0.737f;
+        const float x = static_cast<float>(i) * 0.737f;
         CHECK(n1.noise(x) >= 0.0f);
         CHECK(n1.noise(x) <= 1.0f);
         CHECK(n2.noise(x, x * 0.5f) >= 0.0f);
@@ -64,7 +64,7 @@ TEST_CASE("same seed reproduces, different seed differs") {
     noise::PerlinNoise<2> a(1), b(1), c(2);
     float diff = 0.0f;
     for (int i = 1; i < kSamples; ++i) {
-        const float x = i * 0.123f;
+        const float x = static_cast<float>(i) * 0.123f;
         CHECK(a.noise(x, x) == b.noise(x, x));
         diff += std::fabs(a.noise(x, x) - c.noise(x, x));
     }
@@ -76,7 +76,8 @@ TEST_CASE("same seed reproduces, different seed differs") {
 TEST_CASE("fbm stays in [0, 1] and accepts const noise") {
     const noise::PerlinNoise<2> n2(42);
     for (int i = 0; i < kSamples; ++i) {
-        const float v = noise::fbm(n2, i * 0.311f, i * 0.127f);
+        const float v = noise::fbm(n2, static_cast<float>(i) * 0.311f,
+                                   static_cast<float>(i) * 0.127f);
         CHECK(v >= 0.0f);
         CHECK(v <= 1.0f);
     }
